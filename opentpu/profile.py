@@ -111,11 +111,11 @@ def _describe(ins: I.Instr, cfg) -> tuple[str, str, int, int, int]:
         n = w[2]
         return OPNAMES[op], f"{n} words", -(-n // burst), -(-n // (D // 4)), 0
     if op == I.DSTEP:
-        # DSTEP_LANES state words per cycle; every state chunk read (unless zero) and written
+        # One stream segment per cycle; every state chunk read (unless zero) and written.
         rows, cols = w[3] & 0xFFFF, w[3] >> 16
         n = -(-rows * cols * 4 // D)
         return ("DSTEP", f"{rows}x{cols}{' zero' if ins.flags & I.F_DZERO else ''}",
-                -(-rows * cols // I.DSTEP_LANES), n if ins.flags & I.F_DZERO else 2 * n, 0)
+                -(-rows * cols // burst), n if ins.flags & I.F_DZERO else 2 * n, 0)
     if op == I.STREAM:
         # the shape is in the TMEM descriptor; the compiler's comment names it ("stream RxC")
         m = re.search(r"stream (\d+)x(\d+)", ins.comment)
@@ -123,7 +123,7 @@ def _describe(ins: I.Instr, cfg) -> tuple[str, str, int, int, int]:
         n = -(-rows * cols * 4 // D)
         zero = ins.flags & I.F_SZERO
         return ("STREAM", f"{rows}x{cols}{' zero' if zero else ''}",
-                -(-rows * cols // I.DSTEP_LANES), n if zero else 2 * n, 0)
+                -(-rows * cols // burst), n if zero else 2 * n, 0)
     if op == I.MM:
         N, KB, M = w[3] & 0xFFFF, (w[3] >> 16) & 0xFF, (w[5] >> 16) & 0xFF
         acc = " +acc" if ins.flags & I.F_ACC else ""

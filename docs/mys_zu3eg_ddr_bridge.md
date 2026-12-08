@@ -40,16 +40,24 @@ correct lanes; the downsizer preserves byte strobes and burst responses.
   `SW_DEPTH` are bridge parameters. Input depths are powers of two of at least
   two; `READ_DEPTH` is a power of two of at least one.
 
-A write waits for older reads from its own port. Its queue advances past the
-write only after BRESP, preserving per-port read/write order. Across ports,
+A write waits for older reads from its own port. With multiple write credits,
+payload storage advances at WLAST while response addresses and fences remain
+until BRESP. Following same-port misses wait for that response; cached reads
+of unrelated regions can complete. Across ports,
 the slice uses its existing write-drain barriers for dependent accesses.
 `wr_idle` includes queued stores and pending responses; `rd_idle` includes
 queued reads, issued reads and the response output cycle.
 
-Accepted writes and `a_flush` invalidate the scale cache and poison pending
-fills. A late response cannot restore an invalidated cache entry. Response
+Accepted writes invalidate only overlapping scale-cache regions and poison
+overlapping pending fills. Both HP paths participate: fills probe queued stores,
+the active write, and addresses retained until BRESP. Unrelated writes preserve
+cached hits and allow new cacheable fills. Zero-strobe stores do not invalidate
+data. Explicit `a_flush` remains unconditional for host updates, reset, and WAITW.
+A late response cannot restore an invalidated cache entry. Response
 errors, unexpected IDs and incorrect RLAST remain sticky errors. AW, W and AR
 stay stable under backpressure.
+
+`MEMORY_STATS` also exposes [MCA1 cache and fence counters](observability.md#zu3eg-scale-cache-diagnostics-mca1).
 
 ## Validation
 

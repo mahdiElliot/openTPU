@@ -1,6 +1,7 @@
 // Complete board-control, loader, core and PS-memory-path ISA comparison.
 module tb_ps_core #(
   parameter int SEQ_WC = 0, VPU_COMPACT_COMP = 0, VPU_COMPACT_STAGES = 3, STRIPE_WEIGHTS = 1,
+                ADAPTIVE_WEIGHTS = 0, HAS_DSTEP = 0,
                 VPU_COL_BRAM = 0, SEQ_CMD_BRAM = 0, SEQ_NARROW_PC = 0,
                 HP_PORTS = 1, D = 128, MCOLS = 1, ACT_BLOCKS = 48, ACT_ROWS = 1, MXU_E = 1,
                 AXI_DATA_WIDTH = 256, READ_DEPTH = 8, READ_CHUNKS = 1, WORDS = 1 << 18,
@@ -64,9 +65,10 @@ module tb_ps_core #(
   logic s_axi_rvalid;
   logic s_axi_rready = '0;
   otpu_zu3eg_accel #(.SEQ_WC(SEQ_WC), .STRIPE_WEIGHTS(STRIPE_WEIGHTS), .VPU_COMPACT_COMP(VPU_COMPACT_COMP),
+                      .ADAPTIVE_WEIGHTS(ADAPTIVE_WEIGHTS),
                       .VPU_COL_BRAM(VPU_COL_BRAM), .SEQ_CMD_BRAM(SEQ_CMD_BRAM),
                       .SEQ_NARROW_PC(SEQ_NARROW_PC),
-                      .VPU_COMPACT_STAGES(VPU_COMPACT_STAGES), .HP_PORTS(HP_PORTS), .D(D), .MCOLS(MCOLS), .ACT_BLOCKS(ACT_BLOCKS),
+                      .VPU_COMPACT_STAGES(VPU_COMPACT_STAGES), .HP_PORTS(HP_PORTS), .HAS_DSTEP(HAS_DSTEP), .D(D), .MCOLS(MCOLS), .ACT_BLOCKS(ACT_BLOCKS),
                       .ACT_ROWS(ACT_ROWS), .MXU_E(MXU_E), .AXI_DATA_WIDTH(AXI_DATA_WIDTH),
                       .MEMORY_STATS(1), .BRIDGE_READ_DEPTH(READ_DEPTH),
                       .TMEM_NSB(TMEM_NSB), .TMEM_SBH(TMEM_SBH),
@@ -79,6 +81,7 @@ module tb_ps_core #(
                       .BRIDGE_READ_CHUNKS(READ_CHUNKS)) dut (.*);
   int expected_pressure = 0, expected_starve = 0, expected_either = 0;
   int expected_read_beats [HP_PORTS], expected_write_beats [HP_PORTS];
+  int expected_cache [10] = '{default:0};
   int profile_mxu = 0, profile_vpu = 0, profile_dma = 0, profile_quant = 0;
   int profile_mxu_vpu = 0, profile_dma_vpu = 0;
   int profile_vpu_deny = 0, profile_vpu_replay = 0, profile_quant_deny = 0;
@@ -88,6 +91,8 @@ module tb_ps_core #(
       expected_read_beats[p] += int'(m_axi_rvalid[p] && m_axi_rready[p]);
       expected_write_beats[p] += int'(m_axi_wvalid[p] && m_axi_wready[p]);
     end
+    if (dut.g_memory_stats.run_q)
+      for (int c = 0; c < 10; c++) expected_cache[c] += int'(dut.cache_events[c]);
     mb = dut.u_core.u_slice.u_seq.uq_h[otpu_pkg::U_MXU] != dut.u_core.u_slice.u_seq.uq_t[otpu_pkg::U_MXU];
     vb = dut.u_core.u_slice.u_seq.uq_h[otpu_pkg::U_VPU] != dut.u_core.u_slice.u_seq.uq_t[otpu_pkg::U_VPU];
     db = dut.u_core.u_slice.u_seq.uq_h[otpu_pkg::U_DMA] != dut.u_core.u_slice.u_seq.uq_t[otpu_pkg::U_DMA];
@@ -154,6 +159,10 @@ module tb_ps_core #(
     write_reg(12'h008, 2);
     do begin read_reg(12'h00c, status); end while (status & 4);
     if (status & 18) $fatal(1, "loader failed %x", status);
+    for (int c = 0; c < 10; c++) begin
+      read_reg(12'(12'h334 + 4*c), status);
+      if (status != 0) $fatal(1, "loader counted as cache activity");
+    end
     write_reg(12'h008, 5);
     do begin read_reg(12'h00c, status); end while (!(status & 1) && !(status & 18));
     if (status & 18) $fatal(1, "core failed %x", status);
@@ -174,16 +183,30 @@ module tb_ps_core #(
     if (status != 32'h4d485031) $fatal(1, "multi-HP counter signature");
     read_reg(12'h314, status);
     if (status != HP_PORTS) $fatal(1, "multi-HP port count");
+    read_reg(12'h31c, status);
+    if (status != 32'(ADAPTIVE_WEIGHTS && STRIPE_WEIGHTS && HP_PORTS==2))
+      $fatal(1,"adaptive burst-routing mode differs");
     for (int p = 0; p < HP_PORTS; p++) begin
       read_reg(12'(12'h320+8*p), status);
       if (status != expected_read_beats[p]) $fatal(1, "HP read counter p=%0d", p);
       read_reg(12'(12'h324+8*p), status);
       if (status != expected_write_beats[p]) $fatal(1, "HP write counter p=%0d", p);
     end
+    read_reg(12'h330, status);
+    if (status != 32'h4d434131) $fatal(1, "cache counter signature");
+    for (int c = 0; c < 10; c++) begin
+      read_reg(12'(12'h334 + 4*c), status);
+      if (status != expected_cache[c]) $fatal(1, "cache counter %0d=%0d expected %0d", c, status, expected_cache[c]);
+    end
     write_reg(12'h008, 0);
     repeat (8) @(negedge clk);
     read_reg(12'h30c, status);
     if (status != expected_either) $fatal(1, "STOP changed memory statistics");
+    for (int c = 0; c < 10; c++) begin
+      read_reg(12'(12'h334 + 4*c), status);
+      if (status != expected_cache[c]) $fatal(1, "STOP changed cache counter %0d", c);
+    end
+    $display("CACHE_STATS_PASS");
     $display("MEMORY_STATS_PASS pressure=%0d starve=%0d either=%0d", expected_pressure, expected_starve, expected_either);
     fd = $fopen({dir, "/dram_out.bin"}, "wb");
     for (int i = 0; i < WORDS; i++) begin

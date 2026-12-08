@@ -8,6 +8,22 @@ from tools.zu3eg.configure_hp import configure
 from tools.zu3eg.jtag import CONTROL_BASE
 
 
+@pytest.mark.parametrize('rpll,pl0,passed', [
+    (0x13000, 0x01010802, True), (0x14800, 0x01010C02, True),
+    (0x13000, 0x01010402, False), (0x14800, 0x01010402, False),
+    (0x14800, 0x01010802, False), (0x13000, 0x01010C02, False),
+    (0x14808, 0x01010C02, False), (0x14800, 0x01010C00, False),
+])
+def test_programming_requires_a_100_mhz_pl_input(rpll, pl0, passed):
+    from tools.zu3eg.program_board import check_pl0_clock
+    clocks = {'0xff5e0030': rpll, '0xff5e00c0': pl0}
+    if passed:
+        check_pl0_clock(clocks)
+    else:
+        with pytest.raises(RuntimeError, match='Unexpected PS reference/PL0 clock setup'):
+            check_pl0_clock(clocks)
+
+
 @pytest.mark.parametrize('reported,passed', [(0.100, True), (0.071, False), (None, False)])
 def test_clock_budget_requires_the_applied_input_jitter(tmp_path, reported, passed):
     if reported is not None:
@@ -193,6 +209,35 @@ def test_striped_hp_paths_use_equal_priority_and_full_read_credits():
         configure(link, hardware)
 
 
+def test_adaptive_mode_is_recorded_and_requires_two_weight_paths(tmp_path, monkeypatch):
+    import sys
+    from tools.zu3eg.build_board import main
+    args = ['build_board', '--prepare-only', '--adaptive-weights', '--out', str(tmp_path),
+            '--target', 'mys-zu3eg:d64-m2-r6-cl2', '--hp-ports', '2']
+    monkeypatch.setattr(sys, 'argv', args)
+    main()
+    cfg = json.loads((tmp_path/'configuration.json').read_text())
+    assert cfg['adaptive_weights'] and cfg['rtl_parameters']['ADAPTIVE_WEIGHTS'] == 1
+    monkeypatch.setattr(sys, 'argv', args+['--no-stripe-weights'])
+    with pytest.raises(SystemExit):
+        main()
+
+
+def test_hp_configuration_rejects_an_adaptive_mode_mismatch_before_writes():
+    class Link:
+        def words(self, address, count=1):
+            if address == CONTROL_BASE+0x310:
+                return [0x4d485031, 2]
+            return [8 if address == CONTROL_BASE+0xc else 1 if address == CONTROL_BASE+0x318 else 0]
+
+        def write_word(self, address, value):
+            pytest.fail('Hardware mode must match before configuring PS ports')
+
+    with pytest.raises(RuntimeError, match='adaptive weight bursts'):
+        configure(Link(), {'hp_ports': [0, 1], 'read_depth': 16, 'write_depth': 4,
+                           'stripe_weights': True, 'adaptive_weights': True, 'memory_stats': True})
+
+
 @pytest.mark.parametrize('enabled', [False, True])
 def test_build_defaults_select_cycle_preserving_area_settings(tmp_path, monkeypatch, enabled):
     import sys
@@ -209,3 +254,16 @@ def test_build_defaults_select_cycle_preserving_area_settings(tmp_path, monkeypa
     assert rtl['D']*rtl['MCOLS'] == 128 and rtl['LANES'] == 4 and rtl['VPU_CL'] == 2
     assert rtl['SEQ_WC'] == rtl['VPU_COMPACT_COMP'] == 0
     assert cfg['synthesis_directive'] == ('AreaOptimized_high' if enabled else 'default')
+
+
+def test_fused_four_lane_target_reaches_the_board_shell(tmp_path, monkeypatch):
+    import sys
+    from tools.zu3eg import build_board
+    monkeypatch.setattr(sys, 'argv', ['build_board', '--prepare-only',
+        '--target', 'mys-zu3eg:d64-m2-r6-cl2-fused', '--postroute-opt', '--out', str(tmp_path)])
+    build_board.main()
+    cfg = json.loads((tmp_path/'configuration.json').read_text())
+    assert cfg['rtl_parameters']['HAS_DSTEP'] == 1
+    assert cfg['rtl_parameters']['LANES'] == 4
+    assert cfg['postroute_opt'] is True
+    assert '.HAS_DSTEP(HAS_DSTEP)' in (tmp_path/'otpu_zu3eg_wrapper.v').read_text()

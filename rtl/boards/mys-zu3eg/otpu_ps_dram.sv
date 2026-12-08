@@ -13,6 +13,7 @@ module otpu_ps_dram #(
   parameter int READ_DEPTH = 8,
   parameter int READ_CHUNKS = 1,
   parameter int A_CACHE_LINES = 1, // fetch 1/2/4/8/16/32 adjacent 32-byte scale lines
+  parameter int COHERENCE_LINES = A_CACHE_LINES,
   parameter int WRITE_DEPTH = 1, // ordered BRESP credits; one active W payload
   parameter int A_DEPTH = 4,
   parameter int B_DEPTH = 8,
@@ -20,6 +21,15 @@ module otpu_ps_dram #(
   parameter logic [39:0] BASE = 40'h0010000000
 ) (
   input logic clk, rst, a_flush,
+  // A peer's accepted chunk store snoops the cached line and any in-flight fill.
+  input logic peer_store = 1'b0,
+  input logic [31:0] peer_store_addr = '0,
+  // Probe all queued/active/unacknowledged writes before caching a new fill.
+  input logic [31:0] write_probe_addr = '0,
+  input logic peer_write_pending = 1'b0,
+  output logic [31:0] cache_probe_addr,
+  output logic probe_write_pending,
+  output logic [8:0] cache_events,
   input logic a_req, a_we,
   input logic [31:0] a_addr, a_wdata,
   input logic [3:0] a_be,
@@ -37,6 +47,7 @@ module otpu_ps_dram #(
   output logic b_rdy, b_rvalid, b_rtag,
   output logic [D*8-1:0] b_rdata,
   output logic wr_idle, rd_idle, error,
+  output logic [7:0] a_read_pending_beats,
   output logic [39:0] m_axi_awaddr, m_axi_araddr,
   output logic [7:0] m_axi_awlen, m_axi_arlen,
   output logic [2:0] m_axi_awsize, m_axi_arsize,
@@ -146,10 +157,11 @@ module otpu_ps_dram #(
   logic [AP:0] a_pending;
   logic [BP+RP+1:0] b_pending;
   logic [WC-1:0] a_wflight, b_wflight;
-  wire a_head_read = an != 0 && !aq[ah].we && (!WPIPE || a_wflight == 0);
+  wire a_head_read = an != 0 && !aq[ah].we;
+  wire a_miss_ready = a_head_read && (!WPIPE || a_wflight == 0);
   wire b_head_read = bn != 0 && !bq[bh].we && (!WPIPE || b_wflight == 0);
   wire a_hit = a_head_read && !a_flight && !(ar_valid && !ar_port_b) &&
-               cache_valid && !a_flush && !write_taken && wr_idle &&
+               cache_valid && !invalidate_cached &&
                cache_line == aq[ah].addr[31:AC_LG];
 
   // A registered AR remains unchanged under backpressure. A single ID lets the
@@ -231,6 +243,8 @@ module otpu_ps_dram #(
   logic [AWC-1:0] a_writes;
   logic [BWC-1:0] b_writes;
   logic [1:0] wports [WRITE_DEPTH];
+  logic [31:0] wword, response_words [WRITE_DEPTH];
+  logic w_effective, response_effective [WRITE_DEPTH];
   logic [WP-1:0] wh, wt;
   logic [WC-1:0] wn;
   wire w_address = m_axi_awvalid && m_axi_awready;
@@ -238,6 +252,68 @@ module otpu_ps_dram #(
   wire w_done = m_axi_bvalid && m_axi_bready;
   wire [1:0] response_port = WPIPE ? wports[wh] : wport;
   wire w_retire = WPIPE ? w_last_fire : w_done;
+
+  // Regions and stores are in logical words. Compare the full written span,
+  // including unaligned chunks that can straddle a cached region boundary.
+  function automatic logic overlaps_region(input logic [31:0] address,
+      input int words, input logic [31:0] region, input int lines);
+    logic [32:0] last_word, first_word, region_first, region_last;
+    first_word = {1'b0, address};
+    last_word = first_word + 33'(words - 1);
+    region_first = {1'b0, region} & ~33'(8 * lines - 1);
+    region_last = region_first | 33'(8 * lines - 1);
+    return first_word <= region_last && last_word >= region_first;
+  endfunction
+  function automatic logic incoming_overlap(input logic [31:0] region);
+    return (sw_push && |sw_be && overlaps_region(sw_addr, 1, region, A_CACHE_LINES)) ||
+           (a_push && a_we && |a_be && overlaps_region(a_addr, 1, region, A_CACHE_LINES)) ||
+           (b_push && b_we && |b_wmask && overlaps_region(b_addr, D/4, region, A_CACHE_LINES)) ||
+           (peer_store && overlaps_region(peer_store_addr, D/4, region, A_CACHE_LINES));
+  endfunction
+  wire invalidate_cached = a_flush || incoming_overlap({cache_line, {AC_LG{1'b0}}});
+  wire invalidate_fill = a_flush || incoming_overlap({a_line, {AC_LG{1'b0}}});
+  // Registered when AR is reserved, before its earliest handshake. Keep the
+  // multi-path probe off the A queue's head-pointer / response-pop path.
+  always_comb begin
+    probe_write_pending = 1'b0;
+    for (int i = 0; i < A_DEPTH; i++)
+      if ((AP+1)'(AP'(i - int'(ah))) < an && aq[i].we && |aq[i].be &&
+          overlaps_region(aq[i].addr, 1, write_probe_addr, COHERENCE_LINES))
+        probe_write_pending = 1'b1;
+    for (int i = 0; i < B_DEPTH; i++)
+      if ((BP+1)'(BP'(i - int'(bh))) < bn && bq[i].we && |bq_mask[i] &&
+          overlaps_region(bq[i].addr, D/4, write_probe_addr, COHERENCE_LINES))
+        probe_write_pending = 1'b1;
+    for (int i = 0; i < SW_DEPTH; i++)
+      if ((SP+1)'(SP'(i - int'(sh))) < sn && |sq[i].be &&
+          overlaps_region(sq[i].addr, 1, write_probe_addr, COHERENCE_LINES))
+        probe_write_pending = 1'b1;
+    if (ws != W_IDLE && w_effective &&
+        overlaps_region(wword, wport == W_B ? D/4 : 1, write_probe_addr, COHERENCE_LINES))
+      probe_write_pending = 1'b1;
+    if (WPIPE)
+      for (int i = 0; i < WRITE_DEPTH; i++)
+        if ((WP+1)'(WP'(i - int'(wh))) < wn && response_effective[i] &&
+            overlaps_region(response_words[i], wports[i] == W_B ? D/4 : 1,
+                            write_probe_addr, COHERENCE_LINES))
+          probe_write_pending = 1'b1;
+    if ((sw_push && |sw_be && overlaps_region(sw_addr, 1, write_probe_addr, COHERENCE_LINES)) ||
+        (a_push && a_we && |a_be && overlaps_region(a_addr, 1, write_probe_addr, COHERENCE_LINES)) ||
+        (b_push && b_we && |b_wmask && overlaps_region(b_addr, D/4, write_probe_addr, COHERENCE_LINES)))
+      probe_write_pending = 1'b1;
+  end
+  // Events are counted by the board only during execution, excluding loading.
+  assign cache_events = {
+    ar_fire && !ar_port_b && (a_flush || probe_write_pending || peer_write_pending),
+    bn != 0 && bq[bh].we && (b_flight != 0 || b_write_fence ||
+                            gather_count != 0 || (ar_valid && ar_port_b)),
+    bn != 0 && !bq[bh].we && WPIPE && b_wflight != 0,
+    a_head_read && WPIPE && a_wflight != 0 && !a_hit,
+    a_flight && a_cacheable && invalidate_fill,
+    cache_valid && invalidate_cached,
+    a_flight || (ar_valid && !ar_port_b),
+    ar_fire && !ar_port_b,
+    a_hit};
   wire [2:0] w_candidates = {bn != 0 && bq[bh].we && b_flight == 0 && !b_write_fence &&
                              gather_count == 0 && !(ar_valid && ar_port_b),
                              an != 0 && aq[ah].we && !a_flight, sn != 0};
@@ -303,6 +379,8 @@ module otpu_ps_dram #(
       gather_count <= '0; gather_word <= '0; gather_next <= '0;
       gather_tags <= '0; gather_age <= '0;
       ar_addr <= '0; ar_last <= '0; prefer_b <= 1'b0;
+      a_read_pending_beats <= '0;
+      cache_probe_addr <= '0;
       rbeat <= '0;
       a_pending <= '0; b_pending <= '0; b_flight <= '0;
       a_writes <= '0; b_writes <= '0;
@@ -335,7 +413,10 @@ module otpu_ps_dram #(
         wn <= wn + WC'(w_address) - WC'(w_done);
         a_wflight <= a_wflight + WC'(w_address && wport == W_A) - WC'(w_done && response_port == W_A);
         b_wflight <= b_wflight + WC'(w_address && wport == W_B) - WC'(w_done && response_port == W_B);
-        if (w_address) begin wports[wt] <= wport; wt <= wt + 1'b1; end
+        if (w_address) begin
+          wports[wt] <= wport; response_words[wt] <= wword;
+          response_effective[wt] <= w_effective; wt <= wt + 1'b1;
+        end
         if (w_done) wh <= wh + 1'b1;
       end
       if (w_done && (m_axi_bresp != 0 || m_axi_bid != 0)) error <= 1'b1;
@@ -354,7 +435,7 @@ module otpu_ps_dram #(
       end
       if (!ar_valid && rn < (RP+1)'(READ_DEPTH)) begin
         // Round-robin A/B misses. A hits return locally and do not use an AXI slot.
-        if (b_issue_ready && (prefer_b || !a_head_read || a_flight || a_hit)) begin
+        if (b_issue_ready && (prefer_b || !a_miss_ready || a_flight || a_hit)) begin
           ar_valid <= 1'b1; ar_port_b <= 1'b1;
           ar_last <= RBW'(D/AXI_BYTES-1);
           if (READ_CHUNKS == 1) begin
@@ -367,8 +448,10 @@ module otpu_ps_dram #(
             ar_burst_last <= 8'(int'(gather_count)*(D/AXI_BYTES)-1);
             gather_count <= '0; gather_age <= '0;
           end
-        end else if (a_head_read && !a_flight && !a_hit) begin
+        end else if (a_miss_ready && !a_flight && !a_hit) begin
           ar_valid <= 1'b1; ar_port_b <= 1'b0;
+          cache_probe_addr <= aq[ah].addr;
+          a_read_pending_beats <= 8'(32*A_CACHE_LINES/AXI_BYTES);
           // Align the wider fill to its whole region. It cannot
           // cross a 4-KiB boundary, including when the requested half is odd.
           ar_addr <= BASE + {6'd0, aq[ah].addr[31:AC_LG], {(AC_LG+2){1'b0}}};
@@ -384,7 +467,7 @@ module otpu_ps_dram #(
           a_line <= aq[ah].addr[31:AC_LG];
           a_select <= A_CACHE_LINES == 1 ? '0 : aq[ah].addr[3 +: AIW];
           cache_valid <= 1'b0;
-          a_cacheable <= !a_flush && wr_idle && !write_taken;
+          a_cacheable <= !a_flush && !probe_write_pending && !peer_write_pending;
         end
       end
       if (a_hit) begin
@@ -396,6 +479,7 @@ module otpu_ps_dram #(
         // cache fill does not widen B's chunk buffer or add an assembly mux
         // to the scale response. Valid remains low until the fill completes.
         if (!rq[rh].port_b) begin
+          a_read_pending_beats <= a_read_pending_beats - 1'b1;
           if (int'(rbeat)/(32/AXI_BYTES) == int'(a_select))
             a_rdata[AXI_DATA_WIDTH*(int'(rbeat)%(32/AXI_BYTES)) +: AXI_DATA_WIDTH] <= m_axi_rdata;
         end
@@ -412,16 +496,16 @@ module otpu_ps_dram #(
           end else begin
             a_flight <= 1'b0;
             a_rvalid <= 1'b1;
-            if (a_cacheable && wr_idle && !write_taken && !a_flush) begin
+            if (a_cacheable && !invalidate_fill) begin
               cache_valid <= 1'b1;
               cache_line <= a_line;
             end
           end
         end else rbeat <= rbeat + 1'b1;
       end
-      // A flush must also poison an older A miss, so its late response cannot
-      // repopulate a stale line after a host write or an accelerator store.
-      if (a_flush || write_taken) begin cache_valid <= 1'b0; a_cacheable <= 1'b0; end
+      // Overlapping stores poison late fills too; unrelated stores preserve hits.
+      if (cache_valid && invalidate_cached) cache_valid <= 1'b0;
+      if (invalidate_fill && !(ar_fire && !ar_port_b)) a_cacheable <= 1'b0;
 
       case (ws)
         W_IDLE: if (have_w && (!WPIPE || wn < WC'(WRITE_DEPTH))) begin
@@ -429,15 +513,18 @@ module otpu_ps_dram #(
           wbeat <= '0;
           wlast <= '0;
           if (pick_w == W_B) begin
+            wword <= bq[bh].addr; w_effective <= |bq_mask[bh];
             waddr <= BASE + {6'd0, bq[bh].addr, 2'd0};
             wpayload <= bq_data[bh];
             for (int i = 0; i < D/4; i++) wmask[4*i +: 4] <= {4{bq_mask[bh][i]}};
             wlast <= 3'(D/AXI_BYTES-1);
           end else if (pick_w == W_A) begin
+            wword <= aq[ah].addr; w_effective <= |aq[ah].be;
             waddr <= BASE + {6'd0, aq[ah].addr[31:WORD_LG], {AXI_SIZE{1'b0}}};
             wpayload <= (D*8)'(aq[ah].data) << (32 * aq[ah].addr[WORD_LG-1:0]);
             wmask <= D'(aq[ah].be) << (4 * aq[ah].addr[WORD_LG-1:0]);
           end else begin
+            wword <= sq[sh].addr; w_effective <= |sq[sh].be;
             waddr <= BASE + {6'd0, sq[sh].addr[31:WORD_LG], {AXI_SIZE{1'b0}}};
             wpayload <= (D*8)'(sq[sh].data) << (32 * sq[sh].addr[WORD_LG-1:0]);
             wmask <= D'(sq[sh].be) << (4 * sq[sh].addr[WORD_LG-1:0]);

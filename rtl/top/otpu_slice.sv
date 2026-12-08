@@ -160,7 +160,7 @@ module otpu_slice
   // the stream engine (docs/stream.md): the DMA moves a stream (DSTEP, STREAM) through SE in
   // the VPU; streams need 8 lanes on both sides (otpu_dma W = 8: D >= 32). Without it DSTEP and
   // STREAM are illegal instructions (otpu_seq STREAMS: the slice stops with ERROR)
-  localparam bit HAS_SS = HAS_DSTEP && LANES == 8 && D >= 32;
+  localparam bit HAS_SS = HAS_DSTEP && (LANES == 4 || LANES == 8) && D >= 32;
   localparam int P_MXU = 0, P_DMA = 1, P_Q = 2, P_VA = 3, P_VB = 4, P_Q3 = 5, P_Q2 = 6, P_COLL = 7, NRP = 8;
   // the board build (TMEM replicated per read port, RPB >= NRP * LANES: reads never conflict;
   // WPB = 1): the arbiter only masks write banks (see the arbiter), and the VPU's grant only

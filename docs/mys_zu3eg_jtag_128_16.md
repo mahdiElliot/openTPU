@@ -300,8 +300,9 @@ otherwise start it in a second terminal and leave it running:
 ```
 
 Inspect DDR and establish the verified **100-MHz PL0 input**. Some factory boots
-leave the same RPLL with PL0 divided by four (200 MHz). The guarded conversion
-below changes only that known divider, after halting the A53 cores. It does not
+leave PL0 divided by four: 200 MHz with an 800-MHz RPLL, or 300 MHz with a
+1200-MHz RPLL. Use a divider of eight or twelve respectively for 100 MHz.
+The guarded conversion below changes only that known divider, after halting the active A53 cores. It does not
 initialize DDR or change either PLL. Use it only for this exclusive bare-metal
 session, with no other debugger or board application active:
 
@@ -312,19 +313,24 @@ from pathlib import Path
 from tools.zu3eg.jtag import Jtag
 link = Jtag(Path(os.environ['DEPLOY']) / 'inspect')
 try:
-    print(link.command('targets'))
+    targets = link.command('targets')
+    print(targets)
     assert link.words(0xFD070004)[0] & 7 == 1, 'Boot firmware must initialize DDR'
-    assert link.words(0xFF5E0030)[0] == 0x13000, 'Unexpected RPLL; stop and inspect'
+    rpll = link.words(0xFF5E0030)[0]
+    assert rpll in (0x13000, 0x14800), 'Unexpected RPLL; stop and inspect'
     assert link.words(0xFF5E0020)[0] == 0x15A00, 'Unexpected IOPLL for Ethernet'
     pl0 = link.words(0xFF5E00C0)[0]
-    assert pl0 in (0x01010402, 0x01010802), f'Unrecognized PL0 setting: {pl0:#x}'
+    wanted_pl0 = {0x13000: 0x01010802, 0x14800: 0x01010C02}[rpll]
+    assert pl0 in (0x01010402, wanted_pl0), f'Unrecognized PL0 setting: {pl0:#x}'
     if pl0 == 0x01010402:
         for core in range(4):
+            if f'Cortex-A53 #{core} (Power On Reset)' in targets:
+                continue
             link.command('targets -set -filter {name == "Cortex-A53 #%d"}; '
                          'if {[catch {stop} message] && $message ne "Already stopped"} {error $message}' % core)
         link.command('targets -set -filter {name == "PSU"}')
-        link.write_word(0xFF5E00C0, 0x01010802)
-    assert link.words(0xFF5E00C0)[0] == 0x01010802
+        link.write_word(0xFF5E00C0, wanted_pl0)
+    assert link.words(0xFF5E00C0)[0] == wanted_pl0
     print('DDR initialized; PL0 input = 100 MHz; PLLs preserved')
 finally:
     link.close()
@@ -567,6 +573,12 @@ run physical kernels and **fully reload** the model before inference. Reuse the
 qualified bitstream, environment and prepared/reference files if unchanged.
 
 ## 16. Interactive chat on the same 64 × 2 hardware
+
+On the benchmark PC, with the latest qualified accelerator and Ethernet monitor
+still running, `./tools/zu3eg/chat.sh` prepares/checks the separate chat image,
+reloads it and starts terminal chat. Use `--max-new 128` to change the reply limit,
+or `--help` for examples. The launcher uses the retained
+`address_cache_20261105/hardware` build and `recheck_20261208` run directories.
 
 `tools.zu3eg.chat_board` supports this board; generic `otpu-chat --backend board`
 is for PCIe/XDMA hardware. The chat frontend currently uses host-per-token

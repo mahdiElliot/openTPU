@@ -248,3 +248,30 @@ one on both I2C buses. `otpu-smi` reports:
 - **Power, estimated** otherwise. On the YPCB-00338 it is always the estimate: the first
   card scan (2026-09-27, build b11bb679) found only the LM73 at 0x4a on bus 0 (43.00 C board
   temperature) and nothing on the SMBus, so the card has no readable power monitor. Shown as "Power ~5.1W estimate": static + Σ over units of (that unit's dynamic power × its measured utilization). The per-unit powers come from the Vivado build's `report_power`, written as JSON to `build/vivado/reports/power.json`. Without that file, power shows as n/a.
+
+## ZU3EG scale-cache diagnostics (MCA1)
+
+The ZU3EG shell with `MEMORY_STATS=1` adds these read-only registers relative to
+its control base (`0x80000000`). Counters are 32-bit, clear on a new RUN, exclude
+program/model loading, and freeze at HALT/STOP. Hits and misses count requests;
+a miss is one accepted AXI scale-region fill, not every cycle it waits.
+
+| Offset | Counter |
+|---|---|
+| `0x330` | Signature `0x4d434131` (MCA1) |
+| `0x334` | Scale-cache hits |
+| `0x338` | Scale-cache misses / accepted AXI fills |
+| `0x33c` | Cycles with a reserved or outstanding scale fill |
+| `0x340` | Valid cached regions invalidated |
+| `0x344` | In-flight cacheable fills poisoned by a write or explicit flush |
+| `0x348` | A read waiting for its older same-port write response, excluding hits |
+| `0x34c` | B read waiting for its older same-port write response |
+| `0x350` | B store waiting for older reads or the cross-path read-drain fence |
+| `0x354` | Fills started uncacheable because of overlapping pending writes or flush |
+| `0x358` | Cache hits served while writes are pending |
+
+Fence conditions are ORed across HP paths, so a cycle is counted once per
+condition. Different counters can overlap computation and one another; they
+must not be added to estimate execution time lost. `run_board --memory-stats`
+records these fields in each step's `cache_stats`. Older bitstreams without
+MCA1 produce an empty dictionary.

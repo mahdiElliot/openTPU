@@ -1,0 +1,139 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="220mm" height="192.500mm" viewBox="0 0 1600 1400" role="img" aria-labelledby="title description">
+  <title id="title">Accelerator architecture</title>
+  <desc id="description">Current openTPU programmable-logic architecture. Solid paths carry data and dashed paths carry control. DSTEP and STREAM share the four-lane VPU. A, B and SW are logical DRAM channels, not physical HP ports.</desc>
+  <defs>
+    <marker id="data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#172536" />
+    </marker>
+    <marker id="data-back" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M10,0 L0,5 L10,10 Z" fill="#172536" />
+    </marker>
+    <marker id="blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#285a86" />
+    </marker>
+    <marker id="blue-back" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M10,0 L0,5 L10,10 Z" fill="#285a86" />
+    </marker>
+    <marker id="green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#337361" />
+    </marker>
+    <marker id="green-back" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M10,0 L0,5 L10,10 Z" fill="#337361" />
+    </marker>
+    <marker id="control" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#536273" />
+    </marker>
+    <marker id="control-back" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M10,0 L0,5 L10,10 Z" fill="#536273" />
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1600" height="1400" rx="9" fill="white" stroke="none" stroke-width="1.8" />
+  <text x="55" y="62" font-family="DejaVu Sans, sans-serif" font-size="38" font-weight="650" fill="#172536" text-anchor="start">Accelerator architecture</text>
+  <text x="55" y="105" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#536273" text-anchor="start">MYS-ZU3EG K2  |  64 × 2 PEs  |  4 FP32 lanes  |  200 MHz</text>
+  <rect x="35" y="130" width="1530" height="1155" rx="13" fill="#fcfdff" stroke="#9aa8b6" stroke-width="1.8" />
+  <text x="62" y="166" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="600" fill="#536273" text-anchor="start">PROGRAMMABLE LOGIC  ·  one accelerator slice</text>
+  <rect x="80" y="200" width="300" height="140" rx="9" fill="#f0f3f7" stroke="#536273" stroke-width="1.8" />
+  <text x="230.0" y="240" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="650" fill="#536273" text-anchor="middle">Instruction memory</text>
+  <text x="230.0" y="279" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#172536" text-anchor="middle">32K × 32-bit words</text>
+  <text x="230.0" y="310" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#172536" text-anchor="middle">DRAM program loader</text>
+  <rect x="460" y="200" width="650" height="140" rx="9" fill="#f3f6f9" stroke="#285a86" stroke-width="1.8" />
+  <text x="785.0" y="240" font-family="DejaVu Sans, sans-serif" font-size="27" font-weight="650" fill="#285a86" text-anchor="middle">Sequencer and dependency scheduler</text>
+  <text x="785.0" y="279" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#172536" text-anchor="middle">8-entry window • pipelined footprint checks</text>
+  <text x="785.0" y="310" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#172536" text-anchor="middle">Unit dispatch, register control and loop execution</text>
+  <rect x="1200" y="200" width="320" height="140" rx="9" fill="#f0f3f7" stroke="#536273" stroke-width="1.8" />
+  <text x="1360.0" y="240" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="650" fill="#536273" text-anchor="middle">Control and counters</text>
+  <text x="1360.0" y="279" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="middle">AXI4-Lite registers</text>
+  <text x="1360.0" y="310" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="middle">Cache / fence diagnostics</text>
+  <path d="M 380,270 L 460,270" fill="none" stroke="#536273" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="9 7" marker-end="url(#control)" />
+  <path d="M 1200,270 L 1110,270" fill="none" stroke="#536273" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="9 7" marker-end="url(#control)" marker-start="url(#control-back)" />
+  <rect x="80" y="400" width="1440" height="135" rx="9" fill="#eaf3f0" stroke="#337361" stroke-width="1.8" />
+  <text x="800.0" y="440" font-family="DejaVu Sans, sans-serif" font-size="30" font-weight="650" fill="#337361" text-anchor="middle">Shared tensor scratchpad (TMEM)</text>
+  <text x="800.0" y="479" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="400" fill="#172536" text-anchor="middle">64K × 32-bit words (256 KiB) • single copy • 4 banks × 4 hashed sub-banks • read replay</text>
+  <path d="M 785,340 L 785,365 L 52,365 L 52,605 L 1500,605" fill="none" stroke="#536273" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="9 7" />
+  <circle cx="100" cy="605" r="4.3" fill="#536273" />
+  <path d="M 100,605 L 100,665" fill="none" stroke="#536273" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="9 7" marker-end="url(#control)" marker-start="url(#control-back)" />
+  <circle cx="480" cy="605" r="4.3" fill="#536273" />
+  <path d="M 480,605 L 480,665" fill="none" stroke="#536273" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="9 7" marker-end="url(#control)" marker-start="url(#control-back)" />
+  <circle cx="930" cy="605" r="4.3" fill="#536273" />
+  <path d="M 930,605 L 930,665" fill="none" stroke="#536273" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="9 7" marker-end="url(#control)" marker-start="url(#control-back)" />
+  <circle cx="1260" cy="605" r="4.3" fill="#536273" />
+  <path d="M 1260,605 L 1260,665" fill="none" stroke="#536273" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="9 7" marker-end="url(#control)" marker-start="url(#control-back)" />
+  <text x="580" y="590" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#536273" text-anchor="start">Commands / completion status</text>
+  <rect x="80" y="665" width="300" height="220" rx="9" fill="#f3f6f9" stroke="#285a86" stroke-width="1.8" />
+  <text x="230.0" y="705" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="650" fill="#285a86" text-anchor="middle">DMA / stream mover</text>
+  <text x="230.0" y="744" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="middle">DRAM ↔ TMEM transfers</text>
+  <text x="230.0" y="775" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="middle">Stream fill and gather</text>
+  <text x="230.0" y="806" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="middle">DeltaNet state read/write</text>
+  <rect x="460" y="665" width="370" height="220" rx="9" fill="#eaf3f0" stroke="#337361" stroke-width="1.8" />
+  <text x="645.0" y="705" font-family="DejaVu Sans, sans-serif" font-size="27" font-weight="650" fill="#337361" text-anchor="middle">Four-lane FP32 VPU</text>
+  <text x="645.0" y="744" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="middle">Vector / composite operations</text>
+  <text x="645.0" y="775" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="middle">Fused DSTEP / STREAM</text>
+  <text x="645.0" y="806" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="middle">Dot A → Δ → Update → Dot Q</text>
+  <text x="645.0" y="837" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="middle">Shared reduction arithmetic</text>
+  <text x="645.0" y="868" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="middle">128 × 128 FP32 state heads</text>
+  <rect x="910" y="665" width="260" height="220" rx="9" fill="#f3f6f9" stroke="#285a86" stroke-width="1.8" />
+  <text x="1040.0" y="705" font-family="DejaVu Sans, sans-serif" font-size="27" font-weight="650" fill="#285a86" text-anchor="middle">Quantizer</text>
+  <text x="1040.0" y="744" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#172536" text-anchor="middle">QACT / QST</text>
+  <text x="1040.0" y="775" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#172536" text-anchor="middle">Activation packing</text>
+  <text x="1040.0" y="806" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#172536" text-anchor="middle">Scale generation</text>
+  <rect x="1240" y="665" width="280" height="220" rx="9" fill="#f3f6f9" stroke="#285a86" stroke-width="1.8" />
+  <text x="1380.0" y="705" font-family="DejaVu Sans, sans-serif" font-size="26" font-weight="650" fill="#285a86" text-anchor="middle">Systolic MXU</text>
+  <text x="1380.0" y="744" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="middle">64 × 2 PEs = 128</text>
+  <text x="1380.0" y="775" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="middle">INT48 accumulation</text>
+  <text x="1380.0" y="806" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="middle">FP32 epilogue (E = 1)</text>
+  <path d="M 245,535 L 245,665" fill="none" stroke="#337361" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#green)" marker-start="url(#green-back)" />
+  <path d="M 650,535 L 650,665" fill="none" stroke="#337361" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#green)" marker-start="url(#green-back)" />
+  <path d="M 1040,535 L 1040,665" fill="none" stroke="#337361" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#green)" />
+  <path d="M 1380,535 L 1380,665" fill="none" stroke="#337361" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#green)" marker-start="url(#green-back)" />
+  <text x="310" y="565" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#337361" text-anchor="start">Tensor data</text>
+  <path d="M 380,780 L 460,780" fill="none" stroke="#337361" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#green)" marker-start="url(#green-back)" />
+  <text x="420" y="761" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" fill="#337361" text-anchor="middle">stream</text>
+  <rect x="910" y="955" width="260" height="135" rx="9" fill="#f3f6f9" stroke="#285a86" stroke-width="1.8" />
+  <text x="1040.0" y="995" font-family="DejaVu Sans, sans-serif" font-size="27" font-weight="650" fill="#285a86" text-anchor="middle">ACT RAM</text>
+  <text x="1040.0" y="1034" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" fill="#172536" text-anchor="middle">6 rows × 96 blocks</text>
+  <text x="1040.0" y="1065" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" fill="#172536" text-anchor="middle">Int8 + scale records</text>
+  <path d="M 1040,885 L 1040,955" fill="none" stroke="#172536" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#data)" />
+  <text x="1058" y="928" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#172536" text-anchor="start">QACT</text>
+  <path d="M 1170,1020 L 1205,1020 L 1205,825 L 1240,825" fill="none" stroke="#172536" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#data)" />
+  <rect x="1240" y="955" width="280" height="165" rx="9" fill="#f3f6f9" stroke="#285a86" stroke-width="1.8" />
+  <text x="1380.0" y="995" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="650" fill="#285a86" text-anchor="middle">MXU input queues</text>
+  <text x="1380.0" y="1034" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#172536" text-anchor="middle">Decoupled A / B issuance</text>
+  <text x="1380.0" y="1065" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#172536" text-anchor="middle">Weight FIFO: 128 entries</text>
+  <text x="1380.0" y="1096" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#172536" text-anchor="middle">Row-group weight replay</text>
+  <path d="M 1380,955 L 1380,885" fill="none" stroke="#172536" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#data)" />
+  <text x="1395" y="927" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" fill="#172536" text-anchor="start">Weights / scales</text>
+  <rect x="80" y="1000" width="560" height="140" rx="9" fill="#f0f3f7" stroke="#536273" stroke-width="1.8" />
+  <text x="360.0" y="1040" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="650" fill="#536273" text-anchor="middle">B-port arbiter / program loader</text>
+  <text x="360.0" y="1079" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="middle">DMA, MXU and loader requests</text>
+  <text x="360.0" y="1110" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="middle">Tagged returns • completion fences</text>
+  <path d="M 245,885 L 245,1000" fill="none" stroke="#172536" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#data)" marker-start="url(#data-back)" />
+  <rect x="680" y="955" width="195" height="210" rx="9" fill="white" stroke="#536273" stroke-width="1.8" stroke-dasharray="7 6" />
+  <text x="777.5" y="995" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="650" fill="#536273" text-anchor="middle">ISA program</text>
+  <text x="777.5" y="1034" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#172536" text-anchor="middle">ARGMAX (VPU)</text>
+  <text x="777.5" y="1065" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#172536" text-anchor="middle">RLD / LOOP (SEQ)</text>
+  <text x="777.5" y="1096" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#172536" text-anchor="middle">FP32 embedding</text>
+  <text x="777.5" y="1127" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#172536" text-anchor="middle">fetch (DMA)</text>
+  <rect x="185" y="1180" width="120" height="60" rx="9" fill="white" stroke="#285a86" stroke-width="1.8" />
+  <text x="245" y="1219" font-family="DejaVu Sans, sans-serif" font-size="28" font-weight="650" fill="#285a86" text-anchor="middle">B</text>
+  <text x="245" y="1268" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#536273" text-anchor="middle">Bulk / weights / programs</text>
+  <path d="M 245,1140 L 245,1180" fill="none" stroke="#172536" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#data)" marker-start="url(#data-back)" />
+  <rect x="1260" y="1180" width="120" height="60" rx="9" fill="white" stroke="#285a86" stroke-width="1.8" />
+  <text x="1320" y="1219" font-family="DejaVu Sans, sans-serif" font-size="28" font-weight="650" fill="#285a86" text-anchor="middle">A</text>
+  <text x="1320" y="1268" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#536273" text-anchor="middle">32 B scales</text>
+  <path d="M 1320,1180 L 1320,1120" fill="none" stroke="#172536" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#data)" marker-start="url(#data-back)" />
+  <rect x="1400" y="1180" width="120" height="60" rx="9" fill="white" stroke="#285a86" stroke-width="1.8" />
+  <text x="1460" y="1219" font-family="DejaVu Sans, sans-serif" font-size="28" font-weight="650" fill="#285a86" text-anchor="middle">B</text>
+  <text x="1460" y="1268" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#536273" text-anchor="middle">64 B weights</text>
+  <path d="M 1460,1180 L 1460,1120" fill="none" stroke="#172536" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#data)" marker-start="url(#data-back)" />
+  <rect x="975" y="1180" width="120" height="60" rx="9" fill="white" stroke="#285a86" stroke-width="1.8" />
+  <text x="1035" y="1219" font-family="DejaVu Sans, sans-serif" font-size="28" font-weight="650" fill="#285a86" text-anchor="middle">SW</text>
+  <text x="1035" y="1268" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#536273" text-anchor="middle">32-bit scalar stores</text>
+  <path d="M 910,825 L 885,825 L 885,1150 L 1035,1150 L 1035,1180" fill="none" stroke="#172536" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#data)" />
+  <path d="M 70,1320 L 150,1320" fill="none" stroke="#337361" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#green)" marker-start="url(#green-back)" />
+  <text x="167" y="1328" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="start">Data</text>
+  <path d="M 300,1320 L 380,1320" fill="none" stroke="#536273" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="9 7" marker-end="url(#control)" />
+  <text x="398" y="1328" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="start">Control</text>
+  <text x="620" y="1328" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" fill="#536273" text-anchor="start">A / B / SW: logical channels; repeated B labels share one arbitrated port.</text>
+  <text x="55" y="1371" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#536273" text-anchor="start">Qwen3.5-0.8B: INT4 transformer weights • INT8 head • FP32 vector / state arithmetic</text>
+</svg>

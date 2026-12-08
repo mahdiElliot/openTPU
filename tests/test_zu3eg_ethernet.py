@@ -396,3 +396,48 @@ def test_boot_clears_registers_selects_a64_and_closes_link(tmp_path, monkeypatch
     assert not any('psu_init' in command or 'rst -system' in command for command in commands)
     assert debug.closed
     assert any('rst -cores' in command for command in commands) == reset_apu
+
+
+@pytest.mark.parametrize('version,values,cycles,valid', [
+    (0, [], 100, True),
+    (0x4d434131, [19, 3, 50, 2, 1, 4, 5, 6, 1, 7], 100, True),
+    (0x4d434132, [], 100, False),
+    (0x4d434131, [19, 3, 101, 2, 1, 4, 5, 6, 1, 7], 100, False),
+])
+def test_address_aware_cache_counter_version_and_bounds(version, values, cycles, valid):
+    from tools.zu3eg.run_board import cache_statistics
+
+    class Link:
+        def read(self, address, size):
+            assert address == CONTROL_BASE + 0x330 and size == 44
+            return np.array([version] + (values or [0]*10), dtype='<u4').view(np.uint8)
+
+    if valid:
+        result = cache_statistics(Link(), cycles)
+        assert result == ({} if version == 0 else dict(
+            hits=19, misses=3, fill_active_cycles=50, invalidations=2,
+            fill_poison_events=1, a_write_fence_cycles=4, b_write_fence_cycles=5,
+            read_drain_fence_cycles=6, uncacheable_fills=1, hits_during_writes=7))
+    else:
+        with pytest.raises(RuntimeError):
+            cache_statistics(Link(), cycles)
+
+
+def test_cache_counters_work_with_older_32_byte_monitor():
+    from tools.zu3eg.run_board import cache_statistics
+
+    class Link:
+        calls = []
+        words = np.array([0x4d434131, 19, 3, 50, 2, 1, 4, 5, 6, 1, 7], dtype='<u4').view(np.uint8)
+
+        def read(self, address, size):
+            self.calls.append((address, size))
+            if size > 32:
+                raise RuntimeError('Ethernet monitor error 1: ')
+            at = address - CONTROL_BASE - 0x330
+            return self.words[at:at+size]
+
+    link = Link()
+    assert cache_statistics(link, 100)['hits_during_writes'] == 7
+    assert cache_statistics(link, 100)['misses'] == 3
+    assert [size for _, size in link.calls] == [44, 32, 12, 32, 12]

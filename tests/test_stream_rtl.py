@@ -38,14 +38,14 @@ def _fill_words(addr, words):
                   float(np.uint32(w).view(np.float32))) for j, w in enumerate(words)]
 
 
-def _stream_rtl_program(rng, n_steps=10, combos=None):
+def _stream_rtl_program(rng, n_steps=10, combos=None, max_dim=256):
     NDATA = 4096
     prog = [I.ld(0, 0, NDATA)]
     state, o, st = 0x10000, 9000, 0xE0000
     heads = []
     for _ in range(3):
-        rows = int(rng.choice([1, 7, 64, 128, 129, 256]))
-        cols = int(rng.choice([64, 128, 192, 256]))
+        rows = int(rng.choice([n for n in (1, 7, 64, 128, 129, 256) if n <= max_dim]))
+        cols = int(rng.choice([n for n in (64, 128, 192, 256) if n <= max_dim]))
         heads.append((state, rows, cols))
         state += -(-rows * cols * 4 // 128) * 128 + 128 * int(rng.integers(0, 3))
     desc = 60000
@@ -159,3 +159,23 @@ def test_stream_dst_orders_younger_accesses(have_verilator, young):
     assert len(bad) == 0, f"{len(bad)} TMEM words differ, first at {bad[:8]}"
     bad = np.nonzero(drams[0] != m.slices[0].dram)[0]
     assert len(bad) == 0, f"{len(bad)} DRAM bytes differ, first at {bad[:8]}"
+
+
+@pytest.mark.parametrize("seed", [0, 1])
+def test_four_lane_stream_rtl_bit_exact(have_verilator, seed):
+    cfg = Config(S=1, D=64, LANES=4, DRAM_BYTES=1 << 20, DSTEP=True, STREAM=True)
+    r = np.random.default_rng(1700 + seed)
+    combos = [(dp, g) for dp in DPROGS for g in GATES]
+    prog = _stream_rtl_program(r, n_steps=18, combos=combos, max_dim=128)
+    img = np.zeros(1 << 20, np.uint8)
+    img[:4 * 4096] = _special(r, 4096).view(np.uint8)
+    img[0x10000:0x50000] = f(.3 * r.standard_normal(65536)).view(np.uint8)
+    m = Machine(cfg, [prog], [img.copy()]).run()
+    flags = list(rtlsim.VFLAGS)
+    try:
+        rtlsim.VFLAGS[rtlsim.VFLAGS.index('-j') + 1] = '2'
+        drams, tmems, _ = rtlsim.run(cfg, [prog], [img], uarch=rtlsim.BOARD_UARCH)
+    finally:
+        rtlsim.VFLAGS[:] = flags
+    assert np.array_equal(tmems[0], m.slices[0].tmem)
+    assert np.array_equal(drams[0], m.slices[0].dram)

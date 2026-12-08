@@ -186,10 +186,8 @@ module otpu_dma
   localparam int NGC = 2 * RUN;                      // output gather (chunks)
   localparam int NG = NGC * SPC;                     // ... in segments
   localparam int GW = $clog2(NG) + 1;
-  localparam int CBD = 256 / W;                      // row output buffer per lane
-  // SE's tail is built for 8 lanes (its isum_64 partial loops need 64 / W > the adder's
-  // latency); other widths have no streams (the compiler emits the VOP sequence)
-  localparam bit HAS_SS = HAS_DSTEP && W == 8 && LANES == 8;
+  localparam int CBD = 32;                           // max dimension = 32 * W
+  localparam bit HAS_SS = HAS_DSTEP && W == LANES && (W == 4 || W == 8);
   logic [31:0]  ds_oa, ds_wb;                        // o (TMEM), the stream's write (DRAM words)
   // the stream's next chunk write, ds_wb + ds_wch * CW, as a register: the adder ran into port B's
   // address and its channel parity (b_par), the DMA -> memory path left after 23ee14c
@@ -197,8 +195,9 @@ module otpu_dma
   // pad64 (SE's one tree, cols = 64): a row is its 8 segments and 8 of +0 (not read), and the Y of
   // those is dropped (docs/stream.md 11.3); ds_sj / ds_yj: the segment fed / out in its row
   logic         ds_pad;
-  logic [3:0]   ds_sj, ds_yj;
-  wire          ds_spad = ds_pad && ds_sj[3];         // the segment to feed is padding
+  localparam int PAD_BIT = $clog2(64 / W);
+  logic [PAD_BIT:0] ds_sj, ds_yj;
+  wire          ds_spad = ds_pad && ds_sj[PAD_BIT];   // the segment to feed is padding
   logic [8:0]   ds_rows;
   logic         ds_qen;                              // the stream has row outputs o
   logic [15:0]  ds_nseg, ds_left, ds_ycnt;           // segments: all, still to feed, out of SE
@@ -213,7 +212,7 @@ module otpu_dma
   // before the run: a STREAM's descriptor read (ds_dsc) and capture (ds_dsd), the setup (ds_su;
   // a DSTEP's from its command), SE's grant (ds_wait), the fill (ds_fill)
   cmd_t         sc;                                  // the DSTEP / STREAM
-  logic         ds_dsc, ds_dsd, ds_su, ds_wait;
+  logic         ds_dsc, ds_dsd, ds_su, ds_wait, ds_dp; // descriptor half (four lanes)
   logic [31:0]  dsw [8];                             // the STREAM's descriptor words
   // TMEM's input stage (release r2, docs/tmem_nocopy.md 7): a read's data comes two cycles after
   // its request forms (the request register, then the RAM), so the fill's tags pass fr_k0 and
@@ -230,7 +229,7 @@ module otpu_dma
   (* max_fanout = 64 *) logic [$clog2(NGC)-1:0] gh;  // the chunk to write next
   logic [W*32-1:0] y_p, gq [SPC];                   // gq[p]: segment p of chunk gh
   logic         y_v, o_v;
-  wire          y_keep = y_v && !(ds_pad && ds_yj[3]);   // a Y segment kept (not pad64's)
+  wire          y_keep = y_v && !(ds_pad && ds_yj[PAD_BIT]);
   logic [31:0]  y_d [W], in_d [W], o_d;
   // the row outputs: o value i in entry i / W of lane i % W's buffer, a LUT RAM (ob_q: the
   // entries at oi, read for the TMEM write). An o value lands a cycle after it leaves the
@@ -421,8 +420,8 @@ module otpu_dma
     su_cfg.q_en = d1[20];
     su_src = sc.w2; su_dst = sc.w3; su_vec = sc.w4; su_x = sc.w5; su_k = sc.w6;
     su_ks = 32'(sc.w1[31:16]); su_out = sc.w7;
-    su_ok = fs_ok && dm_ok && g_ok && a_ok && rows != 0 && rows <= 12'd256 &&
-            cols[5:0] == 0 && cols != 0 && cols <= 12'd256 && d4 == 0 &&
+    su_ok = fs_ok && dm_ok && g_ok && a_ok && rows != 0 && rows <= 12'(32 * W) &&
+            cols[5:0] == 0 && cols != 0 && cols <= 12'(32 * W) && d4 == 0 &&
             d1[6:5] == 2'd1 && d1[13:12] == 2'd0 && d1[16:14] == 3'd1 && d1[19:17] == 3'd2 &&
             (!d1[20] || d1[22:21] == 2'd0) && !d1[23] && d2[13:4] == 0 &&
             !sc.flags[STF_SRC_T] && !sc.flags[STF_DST_T] && !sc.flags[STF_NODST];
@@ -431,16 +430,17 @@ module otpu_dma
       su_cfg.q_en = 1'b1;
       su_src = sc.w1; su_dst = sc.w1; su_vec = sc.w2; su_x = sc.w3; su_k = sc.w5;
       su_ks = sc.w7; su_out = sc.w6;
-      su_ok = 1'b1;
+      su_ok = rows != 0 && rows <= 12'(32 * W) && cols != 0 &&
+              cols <= 12'(32 * W) && cols[5:0] == 0;
     end
     su_ns = su_cfg.ns;
-    su_cfg.pad64 = su_ns == 6'd8;
-    if (su_cfg.pad64) su_cfg.ns = 6'd16;
+    su_cfg.pad64 = cols == 12'd64;
+    if (su_cfg.pad64) su_cfg.ns = 6'(128 / W);
     su_nseg = 16'(32'(su_cfg.rows) * 32'(su_cfg.ns));
   end
 `ifndef SYNTHESIS
   always_ff @(posedge clk)
-    if (!rst && ds_su && sc.op == OP_STREAM &&
+    if (!rst && ds_su &&
         (!su_ok || su_src % D != 0 || su_dst % D != 0 ||
          (su_dst != su_src && su_dst < su_src + 32'(su_cfg.rows) * su_ns * W * 4 &&
           su_src < su_dst + 32'(su_cfg.rows) * su_ns * W * 4)))
@@ -502,7 +502,7 @@ module otpu_dma
       end
     end
     if (ds_dsd)
-      for (int i = 0; i < 8; i++) dsw[i] <= t_rdata[i % LANES];
+      for (int i = 0; i < (W < 8 ? W : 8); i++) dsw[(W == 4 && ds_dp ? 4 : 0) + i] <= t_rdata[i];
   end
   assign fk_k = fk_on ? fs_k : SF_NONE;
   assign fk_i = fk_on ? fs_i : 5'd0;
@@ -668,7 +668,7 @@ module otpu_dma
     if (ds_dsc)                           // a STREAM's descriptor
       for (int l = 0; l < W; l++) begin
         t_ren_c[l] = 1'b1;
-        t_raddr_c[l] = 32'(sc.w1[15:0]) + 32'(l);
+        t_raddr_c[l] = 32'(sc.w1[15:0]) + (W == 4 && ds_dp ? 32'd4 : 32'd0) + 32'(l);
       end
     if (busy && is_st && !ackw) begin
       b_addr = ic;
@@ -727,7 +727,7 @@ module otpu_dma
       ds_rr <= 1'b0;
       ds_dsc <= 1'b0; ds_dsd <= 1'b0; ds_su <= 1'b0; ds_wait <= 1'b0;
       ds_fill <= 1'b0; ds_run <= 1'b0; ds_out <= 1'b0;
-      ds_fx <= 1'b0; ds_dw <= 1'b0;
+      ds_fx <= 1'b0; ds_dw <= 1'b0; ds_dp <= 1'b0;
       ss_req <= 1'b0;
       is_ww <= 1'b0; ww_c1 <= 1'b0; ww_c2 <= 1'b0; ww_sl <= 1'b0; ww_late <= 1'b0; err <= 1'b0;
     end else if (start && (cmd.op == OP_DSTEP || cmd.op == OP_STREAM)) begin
@@ -740,7 +740,7 @@ module otpu_dma
       ds_ycnt <= '0; ds_ocnt <= '0; ds_wch <= '0;
       ds_dsc <= cmd.op == OP_STREAM; ds_dsd <= 1'b0; ds_su <= cmd.op == OP_DSTEP;
       ds_wait <= 1'b0; ds_fill <= 1'b0; ds_run <= 1'b0; ds_out <= 1'b0;
-      ds_fx <= 1'b0; ds_dw <= 1'b0;
+      ds_fx <= 1'b0; ds_dw <= 1'b0; ds_dp <= 1'b0;
       og <= '0; gt <= '0; gh <= '0; ds_pos <= '0; oi <= '0; ds_wr <= 1'b0;
       ds_rr <= 1'b0; ds_rc <= '0;
       st_pend <= 1'b0; pa <= 1'b0; pa0 <= 1'b0;
@@ -797,7 +797,10 @@ module otpu_dma
         end
         if (ds_dsd) begin
           ds_dsd <= 1'b0;
-          ds_su <= 1'b1;
+          if (W == 4 && !ds_dp) begin
+            ds_dp <= 1'b1;
+            ds_dsc <= 1'b1;
+          end else ds_su <= 1'b1;
         end
         // the setup: the reads start, SE is requested (ss_cfg valid while ss_req)
         if (ds_su) begin

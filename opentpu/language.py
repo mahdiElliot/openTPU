@@ -300,7 +300,7 @@ def state_step(state: Tensor, vec: Tile, x: Tile | None, k0: Tile | None, k1: Ti
     if mode != "dot" and (x is None or x.cols != rows):
         raise CompileError(f"state_step: x must be a [{rows}] tile")
     d = I.state_desc(rows, cols, _DPROGS[mode], a_slot, gate, q=o is not None)
-    if b.cfg.STREAM and I.stream_hw_cfg(d) is not None:
+    if b.cfg.STREAM and I.stream_hw_cfg(d, lanes=b.cfg.LANES) is not None:
         # without k0 (never read), K0's word is the one before k1 (ks = 1)
         b.stream(d, state, vec, x, k1 if k0 is None else k0, o, zero, ks=ks,
                  k_off=-1 if k0 is None else 0)

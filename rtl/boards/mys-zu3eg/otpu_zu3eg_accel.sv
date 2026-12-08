@@ -4,6 +4,7 @@ module otpu_zu3eg_accel #(
   parameter int D = 128,
   parameter int HP_PORTS = 2,
   parameter bit STRIPE_WEIGHTS = 1'b1,
+  parameter bit ADAPTIVE_WEIGHTS = 1'b0,
   parameter int AXI_DATA_WIDTH = 256,
   parameter bit MEMORY_STATS = 1'b0,
   parameter bit SEQ_FP_PIPE = 1'b0,
@@ -21,6 +22,7 @@ module otpu_zu3eg_accel #(
   parameter int IMEM_WORDS = 32768,
   parameter int FIFO_DEPTH = 64,
   parameter int LANES = 4,
+  parameter bit HAS_DSTEP = 1'b0,
   parameter int WIN = 8,
   parameter int MXU_CL = 16,
   parameter int MXU_E = 1,
@@ -173,6 +175,7 @@ module otpu_zu3eg_accel #(
   logic [255:0] a_rdata;
   logic [D*8-1:0] b_wdata, b_rdata;
   logic [1:0] memory_stall;
+  logic [9:0] cache_events;
   logic [31:0] ctrl_rdata;
   if (MEMORY_STATS) begin : g_memory_stats
     // Per-run counters, frozen after HALT/STOP. These are overlapping event
@@ -182,12 +185,14 @@ module otpu_zu3eg_accel #(
     // Wire traffic at each independent AXI master, excluding program loading.
     // Read bytes are exact; write beats include bytes disabled by WSTRB.
     logic [31:0] read_beats [2], write_beats [2];
+    logic [31:0] cache_counts [10];
     always_ff @(posedge clk) begin
       if (!aresetn) begin
         run_q <= 1'b0; active_q <= 1'b0;
         pressure <= '0; starvation <= '0; either_stall <= '0;
         selected <= 1'b0; read_value <= '0;
         for (int p = 0; p < 2; p++) begin read_beats[p] <= '0; write_beats[p] <= '0; end
+        for (int c = 0; c < 10; c++) cache_counts[c] <= '0;
       end else begin
         run_q <= run;
         // core_perf is one cycle late: qualify it with the previous RUN/HALT
@@ -207,8 +212,12 @@ module otpu_zu3eg_accel #(
             write_beats[p] <= write_beats[p] + 32'(m_axi_wvalid[p] && m_axi_wready[p]);
           end
         end
+        for (int c = 0; c < 10; c++) begin
+          if (run && !run_q) cache_counts[c] <= '0;
+          else if (run && !halted) cache_counts[c] <= cache_counts[c] + 32'(cache_events[c]);
+        end
         if (s_axi_arvalid && s_axi_arready) begin
-          selected <= s_axi_araddr >= 12'h300 && s_axi_araddr <= 12'h334;
+          selected <= s_axi_araddr >= 12'h300 && s_axi_araddr <= 12'h358;
           case (s_axi_araddr[11:2])
             10'h0c0: read_value <= 32'h4d535431; // MST1: counter definition version
             10'h0c1: read_value <= pressure;
@@ -217,12 +226,22 @@ module otpu_zu3eg_accel #(
             10'h0c4: read_value <= 32'h4d485031; // MHP1
             10'h0c5: read_value <= 32'(HP_PORTS);
             10'h0c6: read_value <= 32'(STRIPE_WEIGHTS && HP_PORTS == 2);
+            10'h0c7: read_value <= 32'(ADAPTIVE_WEIGHTS && STRIPE_WEIGHTS && HP_PORTS == 2);
             10'h0c8: read_value <= read_beats[0];
             10'h0c9: read_value <= write_beats[0];
             10'h0ca: read_value <= read_beats[1];
             10'h0cb: read_value <= write_beats[1];
-            10'h0cc: read_value <= '0; // reserved
-            10'h0cd: read_value <= '0; // reserved
+            10'h0cc: read_value <= 32'h4d434131; // MCA1: address-aware cache counters
+            10'h0cd: read_value <= cache_counts[0];
+            10'h0ce: read_value <= cache_counts[1];
+            10'h0cf: read_value <= cache_counts[2];
+            10'h0d0: read_value <= cache_counts[3];
+            10'h0d1: read_value <= cache_counts[4];
+            10'h0d2: read_value <= cache_counts[5];
+            10'h0d3: read_value <= cache_counts[6];
+            10'h0d4: read_value <= cache_counts[7];
+            10'h0d5: read_value <= cache_counts[8];
+            10'h0d6: read_value <= cache_counts[9];
             default: read_value <= '0;
           endcase
         end
@@ -240,7 +259,7 @@ module otpu_zu3eg_accel #(
     .VPU_CL(VPU_CL), .ULANES(ULANES), .VPU_COMPACT_COMP(VPU_COMPACT_COMP),
     .VPU_COMPACT_STAGES(VPU_COMPACT_STAGES),
     .VPU_COL_BRAM(VPU_COL_BRAM),
-    .HAS_DSTEP(0), .TMEM_IMPL(3),
+    .HAS_DSTEP(HAS_DSTEP), .TMEM_IMPL(3),
     .RPB(RPB), .WPB(WPB), .TMEM_NSB(TMEM_NSB), .TMEM_SBP(TMEM_SBP), .TMEM_SBH(TMEM_SBH),
     .TMEM_RPL(TMEM_RPL), .TMEM_TDP(TMEM_TDP), .TMEM_GST(TMEM_GST), .TMEM_PMP(TMEM_PMP), .TMEM_PRK(TMEM_PRK), .TMEM_SDM(TMEM_SDM),
     .SEQ_WC(SEQ_WC), .COLL_GATHER(0), .MEMORY_STATS(MEMORY_STATS), .SEQ_FP_PIPE(SEQ_FP_PIPE),
@@ -255,6 +274,7 @@ module otpu_zu3eg_accel #(
     .halted, .error(core_error), .wait_to, .a_inval, .icount, .memory_stall
   );
   otpu_ps_dram_multi #(.HP_PORTS(HP_PORTS), .STRIPE_WEIGHTS(STRIPE_WEIGHTS),
+    .ADAPTIVE_WEIGHTS(ADAPTIVE_WEIGHTS),
     .D(D), .AXI_DATA_WIDTH(AXI_DATA_WIDTH), .READ_DEPTH(BRIDGE_READ_DEPTH),
     .B_DEPTH(BRIDGE_B_DEPTH), .READ_CHUNKS(BRIDGE_READ_CHUNKS),
     .A_CACHE_LINES(BRIDGE_A_CACHE_LINES), .WRITE_DEPTH(BRIDGE_WRITE_DEPTH)) u_ddr (
@@ -263,7 +283,7 @@ module otpu_zu3eg_accel #(
     .sw_req, .sw_addr, .sw_wdata, .sw_be, .sw_rdy,
     .b_req, .b_we, .b_tag, .b_addr, .b_wdata, .b_wmask,
     .b_rdy, .b_rvalid, .b_rtag, .b_rdata, .wr_idle, .rd_idle,
-    .error(mem_error),
+    .error(mem_error), .cache_events,
     .m_axi_awaddr,
     .m_axi_awlen,
     .m_axi_awsize,
@@ -305,7 +325,7 @@ module otpu_zu3eg_accel #(
   otpu_ctrl #(
     .D(D), .MCOLS(MCOLS), .LANES(LANES), .ACT_ROWS(ACT_ROWS), .CORE_KHZ(CORE_KHZ),
     .BUILD_ID(32'h20261024), .TRACE_DEPTH(0), .HAS_TEMP(0), .HAS_I2C(0),
-    .CHASH(0), .DSTEP(0), .HOSTCAL(0), .COLL_GATHER(0),
+    .CHASH(0), .DSTEP(HAS_DSTEP), .HOSTCAL(0), .COLL_GATHER(0),
     .S(1), .TMEM_WORDS(TMEM_WORDS), .IMEM_WORDS(IMEM_WORDS), .ACT_BLOCKS(ACT_BLOCKS),
     .DRAM_LOG2(31), .NCH(1), .CH_LOG2(31), .MXU_IMPL(2), .TMEM_IMPL(3),
     .VPU_CL(VPU_CL), .ULANES(ULANES), .SEQ_WC(SEQ_WC), .PLATFORM(3), .ARCH_HASH(ARCH_HASH)

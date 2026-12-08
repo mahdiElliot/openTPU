@@ -39,6 +39,8 @@ def configure(link, hardware, metadata_qos=4, read_credits=None):
             raise RuntimeError('The active FPGA HP-port count differs from the selected hardware')
         if hardware.get('stripe_weights') and link.words(CONTROL_BASE+0x318)[0] != 1:
             raise RuntimeError('The active FPGA does not support the selected striped weight path')
+        if hardware.get('adaptive_weights') and link.words(CONTROL_BASE+0x31c)[0] != 1:
+            raise RuntimeError('The active FPGA does not support adaptive weight bursts')
     result = {}
     for hp in ports:
         base = 0xfd380000 + hp*0x10000

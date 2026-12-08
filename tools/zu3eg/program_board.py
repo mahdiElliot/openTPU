@@ -14,6 +14,15 @@ from .jtag import CONTROL_BASE, Jtag, quote
 from .settings import CORE_MHZ, DEPLOY
 
 
+def check_pl0_clock(clocks):
+    # 33.333333-MHz PS reference: RPLL FBDIV 48/72 with DIV2 gives
+    # 800/1200 MHz. PL0 uses RPLL, DIVISOR1=1, DIVISOR0=8/12.
+    # Both boot configurations therefore supply the required 100-MHz input.
+    if (clocks['0xff5e0030'], clocks['0xff5e00c0']) not in (
+            (0x13000, 0x01010802), (0x14800, 0x01010C02)):
+        raise RuntimeError(f'Unexpected PS reference/PL0 clock setup: {clocks}; refusing a guessed PL clock')
+
+
 def program(link, hardware):
     hardware = Path(hardware).resolve()
     configuration = json.loads((hardware / 'configuration.json').read_text())
@@ -32,9 +41,7 @@ def program(link, hardware):
     if link.words(0xFD070004)[0] & 7 != 1:
         raise RuntimeError('DDR must already be initialized by the board bootloader')
     clocks = {hex(a): link.words(a)[0] for a in (0xFF5E0020, 0xFF5E0030, 0xFF5E00C0)}
-    # Verified on the attached board: 33.333333-MHz reference, RPLL 800 MHz / 8.
-    if clocks['0xff5e0030'] != 0x13000 or clocks['0xff5e00c0'] != 0x01010802:
-        raise RuntimeError(f'Unexpected PS reference/PL0 clock setup: {clocks}; refusing a guessed PL clock')
+    check_pl0_clock(clocks)
     print('Stopping Cortex-A53 #0 for exclusive accelerator DDR use...', flush=True)
     link.command('targets -set -filter {name =~ "Cortex-A53 #0"}; '
                  'if {[catch {stop} message] && $message ne "Already stopped"} {error $message}; '

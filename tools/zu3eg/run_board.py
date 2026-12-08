@@ -271,6 +271,39 @@ def memory_statistics(link, cycles):
             'either_condition_cycles': union, 'overlap_cycles': pressure + starve - union}
 
 
+CACHE_COUNTER_NAMES = (
+    'hits', 'misses', 'fill_active_cycles', 'invalidations', 'fill_poison_events',
+    'a_write_fence_cycles', 'b_write_fence_cycles', 'read_drain_fence_cycles',
+    'uncacheable_fills', 'hits_during_writes',
+)
+
+
+def cache_statistics(link, cycles):
+    """MCA1: cache events and overlapping fence conditions; older bitstreams return {}."""
+    size = 4*(1+len(CACHE_COUNTER_NAMES))
+    first = getattr(link, '_cache_counter_read_bytes', size)
+    try:
+        words = link.read(CONTROL_BASE + 0x330, first).view('<u4').tolist()
+    except RuntimeError as error:
+        if first != size or not str(error).startswith('Ethernet monitor error 1:'):
+            raise
+        # Older monitors allow at most eight CSR words in a response.
+        first = 32
+        link._cache_counter_read_bytes = first
+        words = link.read(CONTROL_BASE + 0x330, first).view('<u4').tolist()
+    version = words[0]
+    if version == 0:
+        return {}
+    if version != 0x4d434131:
+        raise RuntimeError(f'Unknown cache counter version: {version:#x}')
+    if first < size:
+        words += link.read(CONTROL_BASE + 0x330 + first, size-first).view('<u4').tolist()
+    values = words[1:]
+    if cycles >= 1 << 32 or any(v > cycles for v in values):
+        raise RuntimeError('Cache counters exceed the run cycle measurement range')
+    return dict(zip(CACHE_COUNTER_NAMES, values))
+
+
 def port_statistics(link, hardware):
     """Count AXI wire traffic per active HP path, without loader traffic."""
     ports = hardware['hp_ports']
@@ -461,6 +494,7 @@ def main():
                    'compute_overlap': os.environ.get('OTPU_Q35_ROWS_OVERLAP', '0') == '1',
                    'device_decode': options.device_decode,
                    'memory_stats_version': 1 if options.memory_stats else None,
+                   'adaptive_weight_bursts': hardware.get('adaptive_weights', False),
                    'prefill_rows': options.prefill_rows,
                    'image_rows': options.image_rows,
                    'prefill_method': f'up to {options.prefill_rows} rows per run; LM head on final row only',
@@ -490,6 +524,7 @@ def main():
                 row['profile'] = link.take(elapsed, row['cycles'], khz * 1000)
             if options.memory_stats:
                 row['memory_stats'] = memory_statistics(link, row['cycles'])
+                row['cache_stats'] = cache_statistics(link, row['cycles'])
                 if len(hardware.get('hp_ports', [0])) > 1:
                     row['port_traffic'] = port_statistics(link, hardware)
             steps.append(row)
@@ -508,6 +543,7 @@ def main():
                 row['profile'] = link.take(row['wall_seconds'], row['cycles'], khz * 1000)
             if options.memory_stats:
                 row['memory_stats'] = memory_statistics(link, row['cycles'])
+                row['cache_stats'] = cache_statistics(link, row['cycles'])
                 if len(hardware.get('hp_ports', [0])) > 1:
                     row['port_traffic'] = port_statistics(link, hardware)
             steps.append(row)
@@ -527,6 +563,7 @@ def main():
                     row['profile'] = link.take(row['wall_seconds'], row['cycles'], khz * 1000)
                 if options.memory_stats:
                     row['memory_stats'] = memory_statistics(link, row['cycles'])
+                    row['cache_stats'] = cache_statistics(link, row['cycles'])
                     if len(hardware.get('hp_ports', [0])) > 1:
                         row['port_traffic'] = port_statistics(link, hardware)
                 steps.append(row)

@@ -1,0 +1,6 @@
+outside_slice 3
+u_dma 2
+u_mxu 154
+u_quant 40
+u_seq 7
+u_vpu 46

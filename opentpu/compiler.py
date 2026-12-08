@@ -1825,6 +1825,8 @@ class Builder:
         rows, cols = state.shape
         if not (0 < rows <= I.DSTEP_MAX_ROWS) or cols % 64 or not (0 < cols <= 256):
             raise CompileError("deltanet_step: rows 1..256, cols 64, 128, 192 or 256")
+        if self.cfg.LANES == 4 and (rows > 128 or cols > 128):
+            raise CompileError("deltanet_step: the four-lane engine supports at most 128x128")
         for t, n, what in ((qk, 2 * cols, "qk"), (v, rows, "v"), (decay, 1, "decay"),
                            (beta, 1, "beta"), (o, rows, "o")):
             if not isinstance(t, Tile) or len(t.shape) != 1 or t.cols != n:

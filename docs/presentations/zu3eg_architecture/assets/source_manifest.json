@@ -1,0 +1,40 @@
+{
+  "presentation_date": "2026-11-09",
+  "measurement_date": "2026-11-05",
+  "paper": {
+    "title": "Gated Delta Networks: Improving Mamba2 with Delta Rule",
+    "authors": [
+      "Songlin Yang",
+      "Jan Kautz",
+      "Ali Hatamizadeh"
+    ],
+    "venue": "ICLR 2025",
+    "url": "https://arxiv.org/html/2412.06464v3",
+    "license": "CC BY 4.0",
+    "figure": "Figure 1 right panel",
+    "modification": "cropped from PDF page 7",
+    "crop_normalized": [
+      0.542,
+      0.132,
+      0.778,
+      0.313
+    ]
+  },
+  "qwen_model_card": {
+    "url": "https://huggingface.co/Qwen/Qwen3.5-0.8B",
+    "accessed": "2026-11-09",
+    "scores_mode": "non-thinking"
+  },
+  "configuration": {
+    "url": "https://huggingface.co/Qwen/Qwen3.5-0.8B/raw/main/config.json",
+    "local": "models/Qwen3.5-0.8B/config.json"
+  },
+  "local_figures": [
+    "docs/img/zu3eg_current/accelerator_architecture.png",
+    "docs/img/zu3eg_current/dram_axi_connections.png",
+    "docs/img/zu3eg_current/accelerator_pe_sram_architecture.png"
+  ],
+  "routed_checkpoint": "build/zu3eg/address_cache_20261105/hardware/project/opentpu_zu3eg.runs/impl_1/system_wrapper_routed.dcp",
+  "benchmark": "build/zu3eg/address_cache_20261105/repeat_summary.json",
+  "reference_ceiling": "Projection-only compute and current-traffic HP read ceilings; full-model VPU, pipeline, write and DDR costs excluded."
+}

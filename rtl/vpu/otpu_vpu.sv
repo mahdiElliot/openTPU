@@ -148,8 +148,8 @@ module otpu_vpu
   localparam int NP = 64;                    // RSUM/RSSQ partials (isum_64)
   localparam int RL = NP / LANES;            // partial loop length in chunks
   localparam int LW = $clog2(LANES);
-  // the stream engine: its tail is built for 8 lanes (slot 0's partial loop, RL = 8)
-  localparam bit SE = HAS_SE && (LANES == 8);
+  // Four/eight lanes keep the isum_64 recurrence longer than the adder latency.
+  localparam bit SE = HAS_SE && (LANES == 4 || LANES == 8);
   localparam bit C8 = SE || COMPACT_COMP;     // the composites on otpu_se_comp
   localparam int NCL = C8 ? LANES : (CL < LANES) ? CL : LANES;   // composite columns per cycle
   localparam int NLL = C8 ? 0 : NCL;         // long lanes (the composites' slot chains)

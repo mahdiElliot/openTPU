@@ -1,0 +1,262 @@
+{
+  "configuration": {
+    "name": "mys-zu3eg",
+    "variant": "d64-m2-r6-cl2-fused",
+    "kind": "fpga",
+    "platform_id": 3,
+    "description": "MYIR MYS-ZU3EG K2 core evaluation: D32, 2 columns, 4 lanes, PS DDR4",
+    "arch": {
+      "S": 1,
+      "D": 64,
+      "MCOLS": 2,
+      "ACT_BLOCKS": 96,
+      "ACT_ROWS": 6,
+      "TMEM_WORDS": 65536,
+      "IMEM_WORDS": 32768,
+      "DRAM_BYTES": 2147483648,
+      "LANES": 4,
+      "PAIR": true,
+      "DSTEP": true,
+      "STREAM": true,
+      "SEQ_WC": false
+    },
+    "uarch": {
+      "MXU_IMPL": 2,
+      "MXU_CL": 16,
+      "MXU_E": 1,
+      "VPU_CL": 2,
+      "ULANES": 4,
+      "TMEM_IMPL": 3,
+      "TMEM_NSB": 4,
+      "TMEM_SBP": 3,
+      "TMEM_SBH": 1,
+      "TMEM_RPL": true,
+      "TMEM_TDP": true,
+      "TMEM_GST": true,
+      "TMEM_PMP": 0,
+      "RPB": 32,
+      "WPB": 1,
+      "WIN": 8,
+      "FIFO_DEPTH": 128,
+      "TRACE_DEPTH": 0,
+      "PQ_WIN": 1024,
+      "CHASH": false
+    },
+    "tech": {
+      "family": "xilinxus",
+      "part": "xczu3eg-sfvc784-1-i",
+      "vendor": "xilinx"
+    },
+    "platform": {
+      "board": "mys-zu3eg",
+      "core_mhz": 177.5,
+      "mem": "ps-ddr4",
+      "channels_per_slice": 1,
+      "channel_bytes": 2147483648,
+      "beat_bytes": 16,
+      "host": "ps-axi"
+    },
+    "arch_hash": "7f88c1fa",
+    "target": "mys-zu3eg:d64-m2-r6-cl2-fused",
+    "core_mhz": 200.0,
+    "mem_mhz": 332.8125,
+    "dual_clock": true,
+    "rtl_parameters": {
+      "D": 64,
+      "MCOLS": 2,
+      "ACT_BLOCKS": 96,
+      "ACT_ROWS": 6,
+      "TMEM_WORDS": 65536,
+      "IMEM_WORDS": 32768,
+      "FIFO_DEPTH": 128,
+      "LANES": 4,
+      "WIN": 8,
+      "MXU_CL": 16,
+      "MXU_E": 1,
+      "VPU_CL": 2,
+      "ULANES": 4,
+      "RPB": 32,
+      "WPB": 1,
+      "TMEM_NSB": 4,
+      "TMEM_SBP": 3,
+      "TMEM_SBH": 1,
+      "TMEM_RPL": 1,
+      "TMEM_TDP": 1,
+      "TMEM_GST": 1,
+      "TMEM_PMP": 0,
+      "AXI_DATA_WIDTH": 256,
+      "CORE_KHZ": 200000,
+      "ARCH_HASH": 2139668986,
+      "HAS_DSTEP": 1,
+      "HP_PORTS": 2,
+      "STRIPE_WEIGHTS": 1,
+      "ADAPTIVE_WEIGHTS": 1,
+      "MEMORY_STATS": 1,
+      "SEQ_FP_PIPE": 1,
+      "SEQ_WC": 0,
+      "VPU_COMPACT_COMP": 0,
+      "VPU_COMPACT_STAGES": 3,
+      "SEQ_CMD_BRAM": 1,
+      "VPU_COL_BRAM": 1,
+      "SEQ_NARROW_PC": 1,
+      "BRIDGE_A_CACHE_LINES": 32,
+      "BRIDGE_WRITE_DEPTH": 4,
+      "BRIDGE_READ_DEPTH": 16,
+      "BRIDGE_B_DEPTH": 16,
+      "BRIDGE_READ_CHUNKS": 8
+    },
+    "memory_stats": true,
+    "scheduler_footprint_pipeline": true,
+    "separate_mmcm": true,
+    "implementation_strategy": "default",
+    "synthesis_directive": "AreaOptimized_high",
+    "postroute_opt": true,
+    "synthesis_directive_scope": "accelerator and top; vendor IP uses its defaults",
+    "ps_pl0_input_mhz": 100,
+    "input_jitter_ns": 0.1,
+    "control_base": "0x80000000",
+    "ddr_base": "0x10000000",
+    "ps_boot": "preserve existing initialized PS DDR; PL-only programming",
+    "memory_bridge": "queued 256-bit bridge, 128-bit HP ports [0, 1], up to 16 reads outstanding per weight port, up to 8 chunks per read burst, independent writes, 1024-byte scale cache",
+    "stripe_weights": true,
+    "adaptive_weights": true,
+    "weight_burst_routing": "pending read work",
+    "weight_read_ports": [
+      0,
+      1
+    ],
+    "weight_stripe_bytes": 512,
+    "weight_response_slots_per_port": 128,
+    "read_depth": 16,
+    "read_chunks": 8,
+    "hp_ports": [
+      0,
+      1
+    ],
+    "scale_cache_lines": 32,
+    "scale_cache_coherence": "address-aware including queued writes and BRESP",
+    "cache_counter_version": 1,
+    "write_depth": 4,
+    "bridge_axi_bits": 256,
+    "hp_axi_bits": 128,
+    "axi_interface_limits": {
+      "M_AXI": {
+        "reads": 16,
+        "writes": 4,
+        "burst": 16
+      },
+      "M_META_AXI": {
+        "reads": 16,
+        "writes": 4,
+        "burst": 32
+      }
+    },
+    "width_conversion_clock": "HP AXI",
+    "counter_event_pipeline": 0,
+    "incremental_reference": "/home/mahdi/Documents/brochrue/project/openTPU/build/zu3eg/address_cache_20261105/counter_timing_before/routed.dcp",
+    "timing_recovery": "incremental placement and routing, then AggressiveExplore physical optimization + Explore routing"
+  },
+  "benchmark": {
+    "trials": 3,
+    "median_metrics": {
+      "prefill_device_tokens_per_second": 27.228351885580068,
+      "decode_device_tokens_per_second": 11.730519998811845,
+      "prefill_wall_tokens_per_second": 25.75426464048881,
+      "decode_wall_tokens_per_second": 10.910639974475668,
+      "request_wall_seconds": 6.436949129998538,
+      "request_wall_decode_steps_per_second": 2.4856495953081477
+    },
+    "change_percent_from_fused_baseline": {
+      "prefill_device_tokens_per_second": 1.4659434081807587,
+      "decode_device_tokens_per_second": 1.433714051881041,
+      "prefill_wall_tokens_per_second": 0.9900532480882074,
+      "decode_wall_tokens_per_second": 1.2560008238339915,
+      "request_wall_decode_steps_per_second": 1.1463028759627125
+    },
+    "cache_and_fence_medians": {
+      "prefill": {
+        "counters": {
+          "hits": 252338701,
+          "misses": 1234419,
+          "fill_active_cycles": 107569999,
+          "invalidations": 0,
+          "fill_poison_events": 0,
+          "a_write_fence_cycles": 0,
+          "b_write_fence_cycles": 10392644,
+          "read_drain_fence_cycles": 39453883,
+          "uncacheable_fills": 0,
+          "hits_during_writes": 62382008
+        },
+        "hit_rate_percent": 99.51319012046703,
+        "fence_percent": {
+          "a_write_fence_cycles": 0.0,
+          "b_write_fence_cycles": 1.105242772498105,
+          "read_drain_fence_cycles": 4.196344568658224
+        },
+        "fill_active_percent": 11.441793157659397,
+        "read_mb_per_token": 94.6254
+      },
+      "decode": {
+        "counters": {
+          "hits": 125473072,
+          "misses": 691920,
+          "fill_active_cycles": 79030083,
+          "invalidations": 0,
+          "fill_poison_events": 0,
+          "a_write_fence_cycles": 0,
+          "b_write_fence_cycles": 1515480,
+          "read_drain_fence_cycles": 7001193,
+          "uncacheable_fills": 0,
+          "hits_during_writes": 6279740
+        },
+        "hit_rate_percent": 99.45157528326082,
+        "fence_percent": {
+          "a_write_fence_cycles": 0.0,
+          "b_write_fence_cycles": 0.5555427639937305,
+          "read_drain_fence_cycles": 2.566488578188797
+        },
+        "fill_active_percent": 28.96980126225841,
+        "read_mb_per_token": 572.775408
+      }
+    },
+    "all_isa_bit_exact": true,
+    "hardware_id": "fe7bac6080799624fa5e837bbe8be988acd3447f4ce1d4af013b970cd8bdd655",
+    "target": "mys-zu3eg:d64-m2-r6-cl2-fused",
+    "input_and_control_transport": "ethernet"
+  },
+  "dsp_breakdown": {
+    "RLD / register math": 3,
+    "DMA address math": 2,
+    "MXU epilogue / address math": 8,
+    "PE array": 128,
+    "MXU column ends": 18,
+    "Quantizer": 40,
+    "Sequencer": 7,
+    "VPU / fused stream engine": 46
+  },
+  "projection_macs": {
+    "mlp": 264241152,
+    "delta_projections": 189333504,
+    "attention_projections": 44040192,
+    "head": 254279680
+  },
+  "ideal_compute_projection_tps": {
+    "prefill": 51.037906874193595,
+    "decode": 25.442910180420764
+  },
+  "ideal_hp_read_tps": {
+    "prefill": 112.54906187979127,
+    "decode": 18.59367537650988
+  },
+  "optimistic_combined_tps": {
+    "prefill": 51.037906874193595,
+    "decode": 18.59367537650988
+  },
+  "public_benchmarks": {
+    "MMLU-Pro": 29.7,
+    "MMLU-Redux": 48.5,
+    "C-Eval": 46.4,
+    "IFEval": 52.1
+  },
+  "benchmark_mode": "Official non-thinking; not re-evaluated at INT4"
+}

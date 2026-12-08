@@ -1,0 +1,1515 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="260mm" height="241.913mm" viewBox="0 0 2300 2140" role="img" aria-labelledby="title description">
+  <title id="title">PE array and SRAM organization</title>
+  <desc id="description">Paper-style original diagram of the current RTL. All 128 PEs are drawn in a folded view of eight independent groups, each with two eight-PE reduction chains. Weight lanes move from column 0 to column 1. Activation SRAM is shared; PEs use DSP pipeline registers, not local SRAM.</desc>
+  <defs>
+    <marker id="data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#172536" />
+    </marker>
+    <marker id="data-back" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M10,0 L0,5 L10,10 Z" fill="#172536" />
+    </marker>
+    <marker id="blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#285a86" />
+    </marker>
+    <marker id="blue-back" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M10,0 L0,5 L10,10 Z" fill="#285a86" />
+    </marker>
+    <marker id="green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#337361" />
+    </marker>
+    <marker id="green-back" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M10,0 L0,5 L10,10 Z" fill="#337361" />
+    </marker>
+    <marker id="sum" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#a0692c" />
+    </marker>
+    <marker id="sum-back" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M10,0 L0,5 L10,10 Z" fill="#a0692c" />
+    </marker>
+    <marker id="control" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#536273" />
+    </marker>
+    <marker id="control-back" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M10,0 L0,5 L10,10 Z" fill="#536273" />
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="2300" height="2140" rx="9" fill="white" stroke="none" stroke-width="1.8" />
+  <text x="55" y="62" font-family="DejaVu Sans, sans-serif" font-size="38" font-weight="650" fill="#172536" text-anchor="start">PE array and SRAM organization</text>
+  <text x="55" y="105" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#536273" text-anchor="start">openTPU / MYS-ZU3EG K2  •  64 reduction positions × 2 PE columns  •  200 MHz</text>
+  <rect x="510" y="170" width="1130" height="220" rx="9" fill="#eaf3f0" stroke="#337361" stroke-width="1.8" />
+  <text x="1075" y="211" font-family="DejaVu Sans, sans-serif" font-size="31" font-weight="650" fill="#337361" text-anchor="middle">Global tensor SRAM (TMEM)  ·  256 KiB</text>
+  <rect x="532" y="232" width="260" height="134" rx="5" fill="white" stroke="#337361" stroke-width="1.8" />
+  <text x="662" y="263" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="600" fill="#337361" text-anchor="middle">Bank 0  ·  64 KiB</text>
+  <rect x="544" y="282" width="55" height="52" rx="2" fill="#f2f7f4" stroke="#337361" stroke-width="1.2" />
+  <text x="571.5" y="314" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#337361" text-anchor="middle">S0</text>
+  <rect x="604" y="282" width="55" height="52" rx="2" fill="#f2f7f4" stroke="#337361" stroke-width="1.2" />
+  <text x="631.5" y="314" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#337361" text-anchor="middle">S1</text>
+  <rect x="664" y="282" width="55" height="52" rx="2" fill="#f2f7f4" stroke="#337361" stroke-width="1.2" />
+  <text x="691.5" y="314" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#337361" text-anchor="middle">S2</text>
+  <rect x="724" y="282" width="55" height="52" rx="2" fill="#f2f7f4" stroke="#337361" stroke-width="1.2" />
+  <text x="751.5" y="314" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#337361" text-anchor="middle">S3</text>
+  <text x="662" y="352" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#536273" text-anchor="middle">4 × 16 KiB hashed sub-banks</text>
+  <rect x="810" y="232" width="260" height="134" rx="5" fill="white" stroke="#337361" stroke-width="1.8" />
+  <text x="940" y="263" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="600" fill="#337361" text-anchor="middle">Bank 1  ·  64 KiB</text>
+  <rect x="822" y="282" width="55" height="52" rx="2" fill="#f2f7f4" stroke="#337361" stroke-width="1.2" />
+  <text x="849.5" y="314" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#337361" text-anchor="middle">S0</text>
+  <rect x="882" y="282" width="55" height="52" rx="2" fill="#f2f7f4" stroke="#337361" stroke-width="1.2" />
+  <text x="909.5" y="314" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#337361" text-anchor="middle">S1</text>
+  <rect x="942" y="282" width="55" height="52" rx="2" fill="#f2f7f4" stroke="#337361" stroke-width="1.2" />
+  <text x="969.5" y="314" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#337361" text-anchor="middle">S2</text>
+  <rect x="1002" y="282" width="55" height="52" rx="2" fill="#f2f7f4" stroke="#337361" stroke-width="1.2" />
+  <text x="1029.5" y="314" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#337361" text-anchor="middle">S3</text>
+  <text x="940" y="352" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#536273" text-anchor="middle">4 × 16 KiB hashed sub-banks</text>
+  <rect x="1088" y="232" width="260" height="134" rx="5" fill="white" stroke="#337361" stroke-width="1.8" />
+  <text x="1218" y="263" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="600" fill="#337361" text-anchor="middle">Bank 2  ·  64 KiB</text>
+  <rect x="1100" y="282" width="55" height="52" rx="2" fill="#f2f7f4" stroke="#337361" stroke-width="1.2" />
+  <text x="1127.5" y="314" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#337361" text-anchor="middle">S0</text>
+  <rect x="1160" y="282" width="55" height="52" rx="2" fill="#f2f7f4" stroke="#337361" stroke-width="1.2" />
+  <text x="1187.5" y="314" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#337361" text-anchor="middle">S1</text>
+  <rect x="1220" y="282" width="55" height="52" rx="2" fill="#f2f7f4" stroke="#337361" stroke-width="1.2" />
+  <text x="1247.5" y="314" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#337361" text-anchor="middle">S2</text>
+  <rect x="1280" y="282" width="55" height="52" rx="2" fill="#f2f7f4" stroke="#337361" stroke-width="1.2" />
+  <text x="1307.5" y="314" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#337361" text-anchor="middle">S3</text>
+  <text x="1218" y="352" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#536273" text-anchor="middle">4 × 16 KiB hashed sub-banks</text>
+  <rect x="1366" y="232" width="260" height="134" rx="5" fill="white" stroke="#337361" stroke-width="1.8" />
+  <text x="1496" y="263" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="600" fill="#337361" text-anchor="middle">Bank 3  ·  64 KiB</text>
+  <rect x="1378" y="282" width="55" height="52" rx="2" fill="#f2f7f4" stroke="#337361" stroke-width="1.2" />
+  <text x="1405.5" y="314" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#337361" text-anchor="middle">S0</text>
+  <rect x="1438" y="282" width="55" height="52" rx="2" fill="#f2f7f4" stroke="#337361" stroke-width="1.2" />
+  <text x="1465.5" y="314" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#337361" text-anchor="middle">S1</text>
+  <rect x="1498" y="282" width="55" height="52" rx="2" fill="#f2f7f4" stroke="#337361" stroke-width="1.2" />
+  <text x="1525.5" y="314" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#337361" text-anchor="middle">S2</text>
+  <rect x="1558" y="282" width="55" height="52" rx="2" fill="#f2f7f4" stroke="#337361" stroke-width="1.2" />
+  <text x="1585.5" y="314" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#337361" text-anchor="middle">S3</text>
+  <text x="1496" y="352" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#536273" text-anchor="middle">4 × 16 KiB hashed sub-banks</text>
+  <rect x="50" y="170" width="390" height="200" rx="9" fill="#f0f3f7" stroke="#536273" stroke-width="1.8" />
+  <text x="245.0" y="210" font-family="DejaVu Sans, sans-serif" font-size="29" font-weight="650" fill="#536273" text-anchor="middle">Sequencer + IMEM</text>
+  <text x="245.0" y="249" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="400" fill="#172536" text-anchor="middle">128 KiB instruction SRAM</text>
+  <text x="245.0" y="280" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="400" fill="#172536" text-anchor="middle">8-entry dependency window</text>
+  <text x="245.0" y="311" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="400" fill="#172536" text-anchor="middle">Unit / loop control</text>
+  <rect x="1740" y="170" width="510" height="220" rx="9" fill="#eaf3f0" stroke="#337361" stroke-width="1.8" />
+  <text x="1995.0" y="210" font-family="DejaVu Sans, sans-serif" font-size="29" font-weight="650" fill="#337361" text-anchor="middle">VPU / fused DeltaNet</text>
+  <text x="1995.0" y="249" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#172536" text-anchor="middle">Four FP32 lanes</text>
+  <text x="1995.0" y="280" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#172536" text-anchor="middle">Shared vector / reduction arithmetic</text>
+  <text x="1995.0" y="311" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#172536" text-anchor="middle">DSTEP / STREAM state engine</text>
+  <text x="1995.0" y="342" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#172536" text-anchor="middle">TMEM access through bank arbitration</text>
+  <text x="1995.0" y="373" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#172536" text-anchor="middle">Stream delay SRAM / vector buffers</text>
+  <path d="M 1640,280 L 1740,280" fill="none" stroke="#337361" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#green)" marker-start="url(#green-back)" />
+  <path d="M 1640,1915 L 1720,1915 L 1720,143 L 1110,143 L 1110,170" fill="none" stroke="#337361" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#green)" marker-start="url(#green-back)" />
+  <text x="1355" y="132" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" fill="#337361" text-anchor="middle">FP32 result / accumulator I/O</text>
+  <path d="M 510,310 L 475,310 L 475,1240 L 440,1240" fill="none" stroke="#337361" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#green)" />
+  <rect x="50" y="425" width="390" height="120" rx="9" fill="#f0f3f7" stroke="#536273" stroke-width="1.8" />
+  <text x="245.0" y="465" font-family="DejaVu Sans, sans-serif" font-size="27" font-weight="650" fill="#536273" text-anchor="middle">Off-chip DDR4  ·  2 GiB</text>
+  <text x="245.0" y="504" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#172536" text-anchor="middle">Weights, state and embeddings</text>
+  <rect x="50" y="590" width="390" height="165" rx="9" fill="#f3f6f9" stroke="#285a86" stroke-width="1.8" />
+  <text x="245.0" y="630" font-family="DejaVu Sans, sans-serif" font-size="27" font-weight="650" fill="#285a86" text-anchor="middle">DMA / two-HP adapter</text>
+  <text x="245.0" y="669" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#172536" text-anchor="middle">HP0 + HP1 to PS DDR</text>
+  <text x="245.0" y="700" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#172536" text-anchor="middle">1 KiB scale cache (LUT RAM)</text>
+  <text x="245.0" y="731" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#172536" text-anchor="middle">DMA / gather BRAM buffers</text>
+  <path d="M 245,545 L 245,590" fill="none" stroke="#172536" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#data)" marker-start="url(#data-back)" />
+  <rect x="50" y="780" width="390" height="160" rx="9" fill="#eaf3f0" stroke="#337361" stroke-width="1.8" />
+  <text x="245.0" y="820" font-family="DejaVu Sans, sans-serif" font-size="27" font-weight="650" fill="#337361" text-anchor="middle">Weight SRAM / FIFO</text>
+  <text x="245.0" y="859" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#172536" text-anchor="middle">128 × 64 B = 8 KiB</text>
+  <text x="245.0" y="890" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#172536" text-anchor="middle">BRAM; row-group replay</text>
+  <rect x="50" y="990" width="390" height="155" rx="9" fill="#eaf3f0" stroke="#337361" stroke-width="1.8" />
+  <text x="245.0" y="1030" font-family="DejaVu Sans, sans-serif" font-size="27" font-weight="650" fill="#337361" text-anchor="middle">Scale-metadata SRAM</text>
+  <text x="245.0" y="1069" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#172536" text-anchor="middle">128 × (96 + 64) bits</text>
+  <text x="245.0" y="1100" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#172536" text-anchor="middle">2.5 KiB; BRAM</text>
+  <path d="M 180,755 L 180,780" fill="none" stroke="#285a86" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 440,660 L 455,660 L 455,965 L 245,965 L 245,990" fill="none" stroke="#536273" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#control)" />
+  <text x="403" y="954" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#536273" text-anchor="start">A</text>
+  <circle cx="455" cy="860" r="4" fill="white" />
+  <circle cx="475" cy="860" r="4" fill="white" />
+  <path d="M 440,860 L 490,860 L 490,595 L 510,595" fill="none" stroke="#285a86" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <rect x="510" y="540" width="1130" height="115" rx="9" fill="#f3f6f9" stroke="#285a86" stroke-width="1.8" />
+  <text x="1075.0" y="580" font-family="DejaVu Sans, sans-serif" font-size="29" font-weight="650" fill="#285a86" text-anchor="middle">Weight decode and skew registers</text>
+  <text x="1075.0" y="619" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="400" fill="#172536" text-anchor="middle">INT4 / INT8 decode → low/high int8 lanes; fixed per-position delays</text>
+  <circle cx="475" cy="1065" r="4" fill="white" />
+  <path d="M 440,1065 L 500,1065 L 500,1748 L 550,1748" fill="none" stroke="#536273" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#control)" />
+  <text x="520" y="1640" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#536273" text-anchor="start">Scale metadata</text>
+  <rect x="50" y="1190" width="390" height="105" rx="9" fill="#f3f6f9" stroke="#285a86" stroke-width="1.8" />
+  <text x="245.0" y="1230" font-family="DejaVu Sans, sans-serif" font-size="27" font-weight="650" fill="#285a86" text-anchor="middle">Activation quantizer</text>
+  <text x="245.0" y="1269" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="middle">QACT: FP32 → int8 + scales</text>
+  <rect x="57" y="1333" width="390" height="300" rx="4" fill="#eaf3f0" stroke="#337361" stroke-width="1.4" />
+  <rect x="50" y="1340" width="390" height="300" rx="9" fill="#eaf3f0" stroke="#337361" stroke-width="1.8" />
+  <text x="245.0" y="1380" font-family="DejaVu Sans, sans-serif" font-size="27" font-weight="650" fill="#337361" text-anchor="middle">ACT SRAM banks</text>
+  <text x="245" y="1420" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="400" fill="#172536" text-anchor="middle">6 rows × 96 blocks × 64 B</text>
+  <text x="245" y="1454" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#172536" text-anchor="middle">36 KiB int8 + 4.5 KiB scales</text>
+  <rect x="70" y="1482" width="165" height="112" rx="5" fill="white" stroke="#337361" stroke-width="1.8" />
+  <text x="152.5" y="1515" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="600" fill="#337361" text-anchor="middle">ACT column 0</text>
+  <text x="152.5" y="1548" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#172536" text-anchor="middle">Rows 0, 2, 4</text>
+  <text x="152.5" y="1578" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#172536" text-anchor="middle">Data + scales</text>
+  <rect x="255" y="1482" width="165" height="112" rx="5" fill="white" stroke="#337361" stroke-width="1.8" />
+  <text x="337.5" y="1515" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="600" fill="#337361" text-anchor="middle">ACT column 1</text>
+  <text x="337.5" y="1548" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#172536" text-anchor="middle">Rows 1, 3, 5</text>
+  <text x="337.5" y="1578" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#172536" text-anchor="middle">Data + scales</text>
+  <path d="M 245,1295 L 245,1340" fill="none" stroke="#337361" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#green)" />
+  <text x="1080" y="704" font-family="DejaVu Sans, sans-serif" font-size="29" font-weight="650" fill="#285a86" text-anchor="middle">128 PEs: 8 groups × (8 cascade stages × 2 columns)</text>
+  <rect x="510" y="745" width="1130" height="900" rx="10" fill="#f6f8fb" stroke="#285a86" stroke-width="2" />
+  <text x="1075" y="1629" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#536273" text-anchor="middle">Folded view of the logical 64 × 2 array; all 128 PEs shown</text>
+  <path d="M 1640,595 L 1705,595 L 1705,730 L 567,730" fill="none" stroke="#285a86" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1705,730 L 1705,1200 L 567,1200" fill="none" stroke="#285a86" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+  <circle cx="1705" cy="730" r="4.3" fill="#285a86" />
+  <path d="M 440,1515 L 480,1515 L 480,1670 L 1670,1670 L 1670,773 L 780,773" fill="none" stroke="#337361" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1670,1212 L 780,1212" fill="none" stroke="#337361" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 567,730 L 567,810" fill="none" stroke="#285a86" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 780,773 L 780,810" fill="none" stroke="#337361" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="545" y="810" width="245" height="350" rx="7" fill="#fcfdff" stroke="#8195ab" stroke-width="1.6" />
+  <text x="667.5" y="838" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="650" fill="#285a86" text-anchor="middle">Group 0</text>
+  <text x="667.5" y="863" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#536273" text-anchor="middle">Positions i = 0…7</text>
+  <rect x="579" y="876" width="196" height="24" rx="3" fill="#eaf3f0" stroke="#337361" stroke-width="1.2" />
+  <text x="677" y="893" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#337361" text-anchor="middle">Activation-lane skew</text>
+  <text x="626" y="917" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" fill="#536273" text-anchor="middle">j = 0</text>
+  <text x="731" y="917" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" fill="#536273" text-anchor="middle">j = 1</text>
+  <path d="M 567,810 L 567,1115" fill="none" stroke="#285a86" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 780,810 L 780,876 L 775,876" fill="none" stroke="#337361" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 673,900 L 673,1100" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 780,900 L 780,1100" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 567,933 L 595,933" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 657,933 L 700,933" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="673" cy="933" r="3.5" fill="white" />
+  <path d="M 673,928 L 673,938" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 673,918 L 640,918 L 640,922" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="595" y="922" width="62" height="22" rx="3" fill="#fff0d9" stroke="#a0692c" stroke-width="1.2">
+    <title>PE[i=0, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="626" y="938" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 613,944 L 613,948" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 780,918 L 745,918 L 745,922" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="700" y="922" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=0, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="731" y="938" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 718,944 L 718,948" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 567,959 L 595,959" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 657,959 L 700,959" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="673" cy="959" r="3.5" fill="white" />
+  <path d="M 673,954 L 673,964" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 673,944 L 640,944 L 640,948" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 613,944 L 613,948" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="595" y="948" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=1, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="626" y="964" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 613,970 L 613,974" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 780,944 L 745,944 L 745,948" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 718,944 L 718,948" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="700" y="948" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=1, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="731" y="964" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 718,970 L 718,974" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 567,985 L 595,985" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 657,985 L 700,985" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="673" cy="985" r="3.5" fill="white" />
+  <path d="M 673,980 L 673,990" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 673,970 L 640,970 L 640,974" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 613,970 L 613,974" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="595" y="974" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=2, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="626" y="990" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 613,996 L 613,1000" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 780,970 L 745,970 L 745,974" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 718,970 L 718,974" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="700" y="974" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=2, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="731" y="990" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 718,996 L 718,1000" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 567,1011 L 595,1011" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 657,1011 L 700,1011" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="673" cy="1011" r="3.5" fill="white" />
+  <path d="M 673,1006 L 673,1016" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 673,996 L 640,996 L 640,1000" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 613,996 L 613,1000" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="595" y="1000" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=3, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="626" y="1016" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 613,1022 L 613,1026" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 780,996 L 745,996 L 745,1000" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 718,996 L 718,1000" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="700" y="1000" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=3, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="731" y="1016" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 718,1022 L 718,1026" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 567,1037 L 595,1037" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 657,1037 L 700,1037" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="673" cy="1037" r="3.5" fill="white" />
+  <path d="M 673,1032 L 673,1042" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 673,1022 L 640,1022 L 640,1026" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 613,1022 L 613,1026" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="595" y="1026" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=4, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="626" y="1042" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 613,1048 L 613,1052" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 780,1022 L 745,1022 L 745,1026" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 718,1022 L 718,1026" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="700" y="1026" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=4, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="731" y="1042" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 718,1048 L 718,1052" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 567,1063 L 595,1063" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 657,1063 L 700,1063" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="673" cy="1063" r="3.5" fill="white" />
+  <path d="M 673,1058 L 673,1068" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 673,1048 L 640,1048 L 640,1052" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 613,1048 L 613,1052" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="595" y="1052" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=5, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="626" y="1068" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 613,1074 L 613,1078" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 780,1048 L 745,1048 L 745,1052" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 718,1048 L 718,1052" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="700" y="1052" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=5, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="731" y="1068" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 718,1074 L 718,1078" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 567,1089 L 595,1089" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 657,1089 L 700,1089" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="673" cy="1089" r="3.5" fill="white" />
+  <path d="M 673,1084 L 673,1094" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 673,1074 L 640,1074 L 640,1078" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 613,1074 L 613,1078" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="595" y="1078" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=6, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="626" y="1094" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 613,1100 L 613,1104" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 780,1074 L 745,1074 L 745,1078" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 718,1074 L 718,1078" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="700" y="1078" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=6, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="731" y="1094" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 718,1100 L 718,1104" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 567,1115 L 595,1115" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 657,1115 L 700,1115" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="673" cy="1115" r="3.5" fill="white" />
+  <path d="M 673,1110 L 673,1120" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 673,1100 L 640,1100 L 640,1104" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 613,1100 L 613,1104" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="595" y="1104" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=7, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="626" y="1120" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 780,1100 L 745,1100 L 745,1104" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 718,1100 L 718,1104" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="700" y="1104" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=7, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="731" y="1120" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 613,1126 L 613,1140" fill="none" stroke="#a0692c" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 718,1126 L 718,1140" fill="none" stroke="#a0692c" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 613,1140 L 718,1140" fill="none" stroke="#a0692c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <circle cx="667.5" cy="1140" r="4.3" fill="#a0692c" />
+  <path d="M 667.5,1140 L 667.5,1160" fill="none" stroke="#a0692c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <text x="740" y="1156" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#a0692c" text-anchor="middle">2 × 24 b</text>
+  <path d="M 837,730 L 837,810" fill="none" stroke="#285a86" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1050,773 L 1050,810" fill="none" stroke="#337361" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="815" y="810" width="245" height="350" rx="7" fill="#fcfdff" stroke="#8195ab" stroke-width="1.6" />
+  <text x="937.5" y="838" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="650" fill="#285a86" text-anchor="middle">Group 1</text>
+  <text x="937.5" y="863" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#536273" text-anchor="middle">Positions i = 8…15</text>
+  <rect x="849" y="876" width="196" height="24" rx="3" fill="#eaf3f0" stroke="#337361" stroke-width="1.2" />
+  <text x="947" y="893" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#337361" text-anchor="middle">Activation-lane skew</text>
+  <text x="896" y="917" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" fill="#536273" text-anchor="middle">j = 0</text>
+  <text x="1001" y="917" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" fill="#536273" text-anchor="middle">j = 1</text>
+  <path d="M 837,810 L 837,1115" fill="none" stroke="#285a86" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1050,810 L 1050,876 L 1045,876" fill="none" stroke="#337361" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 943,900 L 943,1100" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1050,900 L 1050,1100" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 837,933 L 865,933" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 927,933 L 970,933" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="943" cy="933" r="3.5" fill="white" />
+  <path d="M 943,928 L 943,938" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 943,918 L 910,918 L 910,922" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="865" y="922" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=8, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="896" y="938" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 883,944 L 883,948" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1050,918 L 1015,918 L 1015,922" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="970" y="922" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=8, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1001" y="938" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 988,944 L 988,948" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 837,959 L 865,959" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 927,959 L 970,959" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="943" cy="959" r="3.5" fill="white" />
+  <path d="M 943,954 L 943,964" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 943,944 L 910,944 L 910,948" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 883,944 L 883,948" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="865" y="948" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=9, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="896" y="964" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 883,970 L 883,974" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1050,944 L 1015,944 L 1015,948" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 988,944 L 988,948" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="970" y="948" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=9, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1001" y="964" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 988,970 L 988,974" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 837,985 L 865,985" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 927,985 L 970,985" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="943" cy="985" r="3.5" fill="white" />
+  <path d="M 943,980 L 943,990" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 943,970 L 910,970 L 910,974" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 883,970 L 883,974" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="865" y="974" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=10, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="896" y="990" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 883,996 L 883,1000" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1050,970 L 1015,970 L 1015,974" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 988,970 L 988,974" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="970" y="974" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=10, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1001" y="990" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 988,996 L 988,1000" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 837,1011 L 865,1011" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 927,1011 L 970,1011" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="943" cy="1011" r="3.5" fill="white" />
+  <path d="M 943,1006 L 943,1016" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 943,996 L 910,996 L 910,1000" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 883,996 L 883,1000" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="865" y="1000" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=11, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="896" y="1016" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 883,1022 L 883,1026" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1050,996 L 1015,996 L 1015,1000" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 988,996 L 988,1000" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="970" y="1000" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=11, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1001" y="1016" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 988,1022 L 988,1026" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 837,1037 L 865,1037" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 927,1037 L 970,1037" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="943" cy="1037" r="3.5" fill="white" />
+  <path d="M 943,1032 L 943,1042" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 943,1022 L 910,1022 L 910,1026" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 883,1022 L 883,1026" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="865" y="1026" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=12, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="896" y="1042" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 883,1048 L 883,1052" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1050,1022 L 1015,1022 L 1015,1026" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 988,1022 L 988,1026" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="970" y="1026" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=12, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1001" y="1042" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 988,1048 L 988,1052" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 837,1063 L 865,1063" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 927,1063 L 970,1063" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="943" cy="1063" r="3.5" fill="white" />
+  <path d="M 943,1058 L 943,1068" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 943,1048 L 910,1048 L 910,1052" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 883,1048 L 883,1052" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="865" y="1052" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=13, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="896" y="1068" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 883,1074 L 883,1078" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1050,1048 L 1015,1048 L 1015,1052" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 988,1048 L 988,1052" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="970" y="1052" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=13, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1001" y="1068" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 988,1074 L 988,1078" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 837,1089 L 865,1089" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 927,1089 L 970,1089" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="943" cy="1089" r="3.5" fill="white" />
+  <path d="M 943,1084 L 943,1094" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 943,1074 L 910,1074 L 910,1078" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 883,1074 L 883,1078" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="865" y="1078" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=14, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="896" y="1094" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 883,1100 L 883,1104" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1050,1074 L 1015,1074 L 1015,1078" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 988,1074 L 988,1078" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="970" y="1078" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=14, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1001" y="1094" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 988,1100 L 988,1104" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 837,1115 L 865,1115" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 927,1115 L 970,1115" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="943" cy="1115" r="3.5" fill="white" />
+  <path d="M 943,1110 L 943,1120" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 943,1100 L 910,1100 L 910,1104" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 883,1100 L 883,1104" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="865" y="1104" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=15, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="896" y="1120" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1050,1100 L 1015,1100 L 1015,1104" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 988,1100 L 988,1104" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="970" y="1104" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=15, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1001" y="1120" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 883,1126 L 883,1140" fill="none" stroke="#a0692c" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 988,1126 L 988,1140" fill="none" stroke="#a0692c" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 883,1140 L 988,1140" fill="none" stroke="#a0692c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <circle cx="937.5" cy="1140" r="4.3" fill="#a0692c" />
+  <path d="M 937.5,1140 L 937.5,1160" fill="none" stroke="#a0692c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <text x="1010" y="1156" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#a0692c" text-anchor="middle">2 × 24 b</text>
+  <path d="M 1107,730 L 1107,810" fill="none" stroke="#285a86" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1320,773 L 1320,810" fill="none" stroke="#337361" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1085" y="810" width="245" height="350" rx="7" fill="#fcfdff" stroke="#8195ab" stroke-width="1.6" />
+  <text x="1207.5" y="838" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="650" fill="#285a86" text-anchor="middle">Group 2</text>
+  <text x="1207.5" y="863" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#536273" text-anchor="middle">Positions i = 16…23</text>
+  <rect x="1119" y="876" width="196" height="24" rx="3" fill="#eaf3f0" stroke="#337361" stroke-width="1.2" />
+  <text x="1217" y="893" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#337361" text-anchor="middle">Activation-lane skew</text>
+  <text x="1166" y="917" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" fill="#536273" text-anchor="middle">j = 0</text>
+  <text x="1271" y="917" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" fill="#536273" text-anchor="middle">j = 1</text>
+  <path d="M 1107,810 L 1107,1115" fill="none" stroke="#285a86" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1320,810 L 1320,876 L 1315,876" fill="none" stroke="#337361" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1213,900 L 1213,1100" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1320,900 L 1320,1100" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1107,933 L 1135,933" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 1197,933 L 1240,933" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="1213" cy="933" r="3.5" fill="white" />
+  <path d="M 1213,928 L 1213,938" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1213,918 L 1180,918 L 1180,922" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1135" y="922" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=16, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="1166" y="938" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1153,944 L 1153,948" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1320,918 L 1285,918 L 1285,922" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1240" y="922" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=16, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1271" y="938" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1258,944 L 1258,948" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1107,959 L 1135,959" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 1197,959 L 1240,959" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="1213" cy="959" r="3.5" fill="white" />
+  <path d="M 1213,954 L 1213,964" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1213,944 L 1180,944 L 1180,948" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1153,944 L 1153,948" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1135" y="948" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=17, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="1166" y="964" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1153,970 L 1153,974" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1320,944 L 1285,944 L 1285,948" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1258,944 L 1258,948" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1240" y="948" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=17, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1271" y="964" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1258,970 L 1258,974" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1107,985 L 1135,985" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 1197,985 L 1240,985" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="1213" cy="985" r="3.5" fill="white" />
+  <path d="M 1213,980 L 1213,990" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1213,970 L 1180,970 L 1180,974" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1153,970 L 1153,974" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1135" y="974" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=18, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="1166" y="990" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1153,996 L 1153,1000" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1320,970 L 1285,970 L 1285,974" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1258,970 L 1258,974" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1240" y="974" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=18, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1271" y="990" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1258,996 L 1258,1000" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1107,1011 L 1135,1011" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 1197,1011 L 1240,1011" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="1213" cy="1011" r="3.5" fill="white" />
+  <path d="M 1213,1006 L 1213,1016" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1213,996 L 1180,996 L 1180,1000" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1153,996 L 1153,1000" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1135" y="1000" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=19, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="1166" y="1016" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1153,1022 L 1153,1026" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1320,996 L 1285,996 L 1285,1000" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1258,996 L 1258,1000" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1240" y="1000" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=19, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1271" y="1016" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1258,1022 L 1258,1026" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1107,1037 L 1135,1037" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 1197,1037 L 1240,1037" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="1213" cy="1037" r="3.5" fill="white" />
+  <path d="M 1213,1032 L 1213,1042" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1213,1022 L 1180,1022 L 1180,1026" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1153,1022 L 1153,1026" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1135" y="1026" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=20, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="1166" y="1042" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1153,1048 L 1153,1052" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1320,1022 L 1285,1022 L 1285,1026" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1258,1022 L 1258,1026" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1240" y="1026" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=20, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1271" y="1042" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1258,1048 L 1258,1052" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1107,1063 L 1135,1063" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 1197,1063 L 1240,1063" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="1213" cy="1063" r="3.5" fill="white" />
+  <path d="M 1213,1058 L 1213,1068" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1213,1048 L 1180,1048 L 1180,1052" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1153,1048 L 1153,1052" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1135" y="1052" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=21, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="1166" y="1068" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1153,1074 L 1153,1078" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1320,1048 L 1285,1048 L 1285,1052" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1258,1048 L 1258,1052" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1240" y="1052" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=21, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1271" y="1068" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1258,1074 L 1258,1078" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1107,1089 L 1135,1089" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 1197,1089 L 1240,1089" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="1213" cy="1089" r="3.5" fill="white" />
+  <path d="M 1213,1084 L 1213,1094" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1213,1074 L 1180,1074 L 1180,1078" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1153,1074 L 1153,1078" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1135" y="1078" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=22, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="1166" y="1094" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1153,1100 L 1153,1104" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1320,1074 L 1285,1074 L 1285,1078" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1258,1074 L 1258,1078" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1240" y="1078" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=22, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1271" y="1094" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1258,1100 L 1258,1104" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1107,1115 L 1135,1115" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 1197,1115 L 1240,1115" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="1213" cy="1115" r="3.5" fill="white" />
+  <path d="M 1213,1110 L 1213,1120" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1213,1100 L 1180,1100 L 1180,1104" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1153,1100 L 1153,1104" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1135" y="1104" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=23, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="1166" y="1120" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1320,1100 L 1285,1100 L 1285,1104" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1258,1100 L 1258,1104" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1240" y="1104" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=23, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1271" y="1120" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1153,1126 L 1153,1140" fill="none" stroke="#a0692c" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1258,1126 L 1258,1140" fill="none" stroke="#a0692c" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1153,1140 L 1258,1140" fill="none" stroke="#a0692c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <circle cx="1207.5" cy="1140" r="4.3" fill="#a0692c" />
+  <path d="M 1207.5,1140 L 1207.5,1160" fill="none" stroke="#a0692c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <text x="1280" y="1156" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#a0692c" text-anchor="middle">2 × 24 b</text>
+  <path d="M 1377,730 L 1377,810" fill="none" stroke="#285a86" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1590,773 L 1590,810" fill="none" stroke="#337361" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1355" y="810" width="245" height="350" rx="7" fill="#fcfdff" stroke="#8195ab" stroke-width="1.6" />
+  <text x="1477.5" y="838" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="650" fill="#285a86" text-anchor="middle">Group 3</text>
+  <text x="1477.5" y="863" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#536273" text-anchor="middle">Positions i = 24…31</text>
+  <rect x="1389" y="876" width="196" height="24" rx="3" fill="#eaf3f0" stroke="#337361" stroke-width="1.2" />
+  <text x="1487" y="893" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#337361" text-anchor="middle">Activation-lane skew</text>
+  <text x="1436" y="917" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" fill="#536273" text-anchor="middle">j = 0</text>
+  <text x="1541" y="917" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" fill="#536273" text-anchor="middle">j = 1</text>
+  <path d="M 1377,810 L 1377,1115" fill="none" stroke="#285a86" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1590,810 L 1590,876 L 1585,876" fill="none" stroke="#337361" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1483,900 L 1483,1100" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1590,900 L 1590,1100" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1377,933 L 1405,933" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 1467,933 L 1510,933" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="1483" cy="933" r="3.5" fill="white" />
+  <path d="M 1483,928 L 1483,938" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1483,918 L 1450,918 L 1450,922" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1405" y="922" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=24, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="1436" y="938" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1423,944 L 1423,948" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1590,918 L 1555,918 L 1555,922" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1510" y="922" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=24, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1541" y="938" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1528,944 L 1528,948" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1377,959 L 1405,959" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 1467,959 L 1510,959" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="1483" cy="959" r="3.5" fill="white" />
+  <path d="M 1483,954 L 1483,964" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1483,944 L 1450,944 L 1450,948" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1423,944 L 1423,948" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1405" y="948" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=25, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="1436" y="964" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1423,970 L 1423,974" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1590,944 L 1555,944 L 1555,948" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1528,944 L 1528,948" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1510" y="948" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=25, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1541" y="964" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1528,970 L 1528,974" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1377,985 L 1405,985" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 1467,985 L 1510,985" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="1483" cy="985" r="3.5" fill="white" />
+  <path d="M 1483,980 L 1483,990" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1483,970 L 1450,970 L 1450,974" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1423,970 L 1423,974" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1405" y="974" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=26, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="1436" y="990" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1423,996 L 1423,1000" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1590,970 L 1555,970 L 1555,974" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1528,970 L 1528,974" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1510" y="974" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=26, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1541" y="990" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1528,996 L 1528,1000" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1377,1011 L 1405,1011" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 1467,1011 L 1510,1011" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="1483" cy="1011" r="3.5" fill="white" />
+  <path d="M 1483,1006 L 1483,1016" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1483,996 L 1450,996 L 1450,1000" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1423,996 L 1423,1000" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1405" y="1000" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=27, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="1436" y="1016" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1423,1022 L 1423,1026" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1590,996 L 1555,996 L 1555,1000" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1528,996 L 1528,1000" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1510" y="1000" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=27, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1541" y="1016" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1528,1022 L 1528,1026" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1377,1037 L 1405,1037" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 1467,1037 L 1510,1037" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="1483" cy="1037" r="3.5" fill="white" />
+  <path d="M 1483,1032 L 1483,1042" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1483,1022 L 1450,1022 L 1450,1026" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1423,1022 L 1423,1026" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1405" y="1026" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=28, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="1436" y="1042" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1423,1048 L 1423,1052" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1590,1022 L 1555,1022 L 1555,1026" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1528,1022 L 1528,1026" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1510" y="1026" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=28, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1541" y="1042" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1528,1048 L 1528,1052" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1377,1063 L 1405,1063" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 1467,1063 L 1510,1063" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="1483" cy="1063" r="3.5" fill="white" />
+  <path d="M 1483,1058 L 1483,1068" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1483,1048 L 1450,1048 L 1450,1052" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1423,1048 L 1423,1052" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1405" y="1052" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=29, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="1436" y="1068" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1423,1074 L 1423,1078" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1590,1048 L 1555,1048 L 1555,1052" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1528,1048 L 1528,1052" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1510" y="1052" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=29, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1541" y="1068" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1528,1074 L 1528,1078" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1377,1089 L 1405,1089" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 1467,1089 L 1510,1089" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="1483" cy="1089" r="3.5" fill="white" />
+  <path d="M 1483,1084 L 1483,1094" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1483,1074 L 1450,1074 L 1450,1078" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1423,1074 L 1423,1078" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1405" y="1078" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=30, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="1436" y="1094" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1423,1100 L 1423,1104" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1590,1074 L 1555,1074 L 1555,1078" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1528,1074 L 1528,1078" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1510" y="1078" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=30, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1541" y="1094" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1528,1100 L 1528,1104" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1377,1115 L 1405,1115" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 1467,1115 L 1510,1115" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="1483" cy="1115" r="3.5" fill="white" />
+  <path d="M 1483,1110 L 1483,1120" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1483,1100 L 1450,1100 L 1450,1104" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1423,1100 L 1423,1104" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1405" y="1104" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=31, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="1436" y="1120" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1590,1100 L 1555,1100 L 1555,1104" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1528,1100 L 1528,1104" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1510" y="1104" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=31, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1541" y="1120" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1423,1126 L 1423,1140" fill="none" stroke="#a0692c" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1528,1126 L 1528,1140" fill="none" stroke="#a0692c" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1423,1140 L 1528,1140" fill="none" stroke="#a0692c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <circle cx="1477.5" cy="1140" r="4.3" fill="#a0692c" />
+  <path d="M 1477.5,1140 L 1477.5,1160" fill="none" stroke="#a0692c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <text x="1550" y="1156" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#a0692c" text-anchor="middle">2 × 24 b</text>
+  <path d="M 567,1200 L 567,1245" fill="none" stroke="#285a86" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 780,1212 L 780,1245" fill="none" stroke="#337361" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="545" y="1245" width="245" height="350" rx="7" fill="#fcfdff" stroke="#8195ab" stroke-width="1.6" />
+  <text x="667.5" y="1273" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="650" fill="#285a86" text-anchor="middle">Group 4</text>
+  <text x="667.5" y="1298" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#536273" text-anchor="middle">Positions i = 32…39</text>
+  <rect x="579" y="1311" width="196" height="24" rx="3" fill="#eaf3f0" stroke="#337361" stroke-width="1.2" />
+  <text x="677" y="1328" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#337361" text-anchor="middle">Activation-lane skew</text>
+  <text x="626" y="1352" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" fill="#536273" text-anchor="middle">j = 0</text>
+  <text x="731" y="1352" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" fill="#536273" text-anchor="middle">j = 1</text>
+  <path d="M 567,1245 L 567,1550" fill="none" stroke="#285a86" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 780,1245 L 780,1311 L 775,1311" fill="none" stroke="#337361" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 673,1335 L 673,1535" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 780,1335 L 780,1535" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 567,1368 L 595,1368" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 657,1368 L 700,1368" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="673" cy="1368" r="3.5" fill="white" />
+  <path d="M 673,1363 L 673,1373" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 673,1353 L 640,1353 L 640,1357" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="595" y="1357" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=32, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="626" y="1373" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 613,1379 L 613,1383" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 780,1353 L 745,1353 L 745,1357" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="700" y="1357" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=32, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="731" y="1373" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 718,1379 L 718,1383" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 567,1394 L 595,1394" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 657,1394 L 700,1394" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="673" cy="1394" r="3.5" fill="white" />
+  <path d="M 673,1389 L 673,1399" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 673,1379 L 640,1379 L 640,1383" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 613,1379 L 613,1383" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="595" y="1383" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=33, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="626" y="1399" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 613,1405 L 613,1409" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 780,1379 L 745,1379 L 745,1383" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 718,1379 L 718,1383" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="700" y="1383" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=33, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="731" y="1399" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 718,1405 L 718,1409" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 567,1420 L 595,1420" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 657,1420 L 700,1420" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="673" cy="1420" r="3.5" fill="white" />
+  <path d="M 673,1415 L 673,1425" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 673,1405 L 640,1405 L 640,1409" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 613,1405 L 613,1409" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="595" y="1409" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=34, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="626" y="1425" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 613,1431 L 613,1435" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 780,1405 L 745,1405 L 745,1409" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 718,1405 L 718,1409" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="700" y="1409" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=34, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="731" y="1425" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 718,1431 L 718,1435" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 567,1446 L 595,1446" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 657,1446 L 700,1446" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="673" cy="1446" r="3.5" fill="white" />
+  <path d="M 673,1441 L 673,1451" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 673,1431 L 640,1431 L 640,1435" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 613,1431 L 613,1435" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="595" y="1435" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=35, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="626" y="1451" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 613,1457 L 613,1461" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 780,1431 L 745,1431 L 745,1435" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 718,1431 L 718,1435" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="700" y="1435" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=35, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="731" y="1451" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 718,1457 L 718,1461" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 567,1472 L 595,1472" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 657,1472 L 700,1472" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="673" cy="1472" r="3.5" fill="white" />
+  <path d="M 673,1467 L 673,1477" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 673,1457 L 640,1457 L 640,1461" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 613,1457 L 613,1461" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="595" y="1461" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=36, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="626" y="1477" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 613,1483 L 613,1487" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 780,1457 L 745,1457 L 745,1461" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 718,1457 L 718,1461" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="700" y="1461" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=36, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="731" y="1477" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 718,1483 L 718,1487" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 567,1498 L 595,1498" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 657,1498 L 700,1498" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="673" cy="1498" r="3.5" fill="white" />
+  <path d="M 673,1493 L 673,1503" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 673,1483 L 640,1483 L 640,1487" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 613,1483 L 613,1487" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="595" y="1487" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=37, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="626" y="1503" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 613,1509 L 613,1513" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 780,1483 L 745,1483 L 745,1487" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 718,1483 L 718,1487" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="700" y="1487" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=37, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="731" y="1503" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 718,1509 L 718,1513" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 567,1524 L 595,1524" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 657,1524 L 700,1524" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="673" cy="1524" r="3.5" fill="white" />
+  <path d="M 673,1519 L 673,1529" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 673,1509 L 640,1509 L 640,1513" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 613,1509 L 613,1513" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="595" y="1513" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=38, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="626" y="1529" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 613,1535 L 613,1539" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 780,1509 L 745,1509 L 745,1513" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 718,1509 L 718,1513" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="700" y="1513" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=38, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="731" y="1529" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 718,1535 L 718,1539" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 567,1550 L 595,1550" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 657,1550 L 700,1550" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="673" cy="1550" r="3.5" fill="white" />
+  <path d="M 673,1545 L 673,1555" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 673,1535 L 640,1535 L 640,1539" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 613,1535 L 613,1539" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="595" y="1539" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=39, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="626" y="1555" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 780,1535 L 745,1535 L 745,1539" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 718,1535 L 718,1539" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="700" y="1539" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=39, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="731" y="1555" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 613,1561 L 613,1575" fill="none" stroke="#a0692c" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 718,1561 L 718,1575" fill="none" stroke="#a0692c" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 613,1575 L 718,1575" fill="none" stroke="#a0692c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <circle cx="667.5" cy="1575" r="4.3" fill="#a0692c" />
+  <path d="M 667.5,1575 L 667.5,1595" fill="none" stroke="#a0692c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <text x="740" y="1591" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#a0692c" text-anchor="middle">2 × 24 b</text>
+  <path d="M 837,1200 L 837,1245" fill="none" stroke="#285a86" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1050,1212 L 1050,1245" fill="none" stroke="#337361" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="815" y="1245" width="245" height="350" rx="7" fill="#fcfdff" stroke="#8195ab" stroke-width="1.6" />
+  <text x="937.5" y="1273" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="650" fill="#285a86" text-anchor="middle">Group 5</text>
+  <text x="937.5" y="1298" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#536273" text-anchor="middle">Positions i = 40…47</text>
+  <rect x="849" y="1311" width="196" height="24" rx="3" fill="#eaf3f0" stroke="#337361" stroke-width="1.2" />
+  <text x="947" y="1328" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#337361" text-anchor="middle">Activation-lane skew</text>
+  <text x="896" y="1352" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" fill="#536273" text-anchor="middle">j = 0</text>
+  <text x="1001" y="1352" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" fill="#536273" text-anchor="middle">j = 1</text>
+  <path d="M 837,1245 L 837,1550" fill="none" stroke="#285a86" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1050,1245 L 1050,1311 L 1045,1311" fill="none" stroke="#337361" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 943,1335 L 943,1535" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1050,1335 L 1050,1535" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 837,1368 L 865,1368" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 927,1368 L 970,1368" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="943" cy="1368" r="3.5" fill="white" />
+  <path d="M 943,1363 L 943,1373" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 943,1353 L 910,1353 L 910,1357" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="865" y="1357" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=40, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="896" y="1373" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 883,1379 L 883,1383" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1050,1353 L 1015,1353 L 1015,1357" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="970" y="1357" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=40, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1001" y="1373" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 988,1379 L 988,1383" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 837,1394 L 865,1394" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 927,1394 L 970,1394" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="943" cy="1394" r="3.5" fill="white" />
+  <path d="M 943,1389 L 943,1399" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 943,1379 L 910,1379 L 910,1383" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 883,1379 L 883,1383" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="865" y="1383" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=41, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="896" y="1399" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 883,1405 L 883,1409" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1050,1379 L 1015,1379 L 1015,1383" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 988,1379 L 988,1383" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="970" y="1383" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=41, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1001" y="1399" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 988,1405 L 988,1409" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 837,1420 L 865,1420" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 927,1420 L 970,1420" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="943" cy="1420" r="3.5" fill="white" />
+  <path d="M 943,1415 L 943,1425" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 943,1405 L 910,1405 L 910,1409" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 883,1405 L 883,1409" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="865" y="1409" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=42, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="896" y="1425" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 883,1431 L 883,1435" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1050,1405 L 1015,1405 L 1015,1409" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 988,1405 L 988,1409" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="970" y="1409" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=42, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1001" y="1425" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 988,1431 L 988,1435" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 837,1446 L 865,1446" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 927,1446 L 970,1446" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="943" cy="1446" r="3.5" fill="white" />
+  <path d="M 943,1441 L 943,1451" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 943,1431 L 910,1431 L 910,1435" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 883,1431 L 883,1435" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="865" y="1435" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=43, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="896" y="1451" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 883,1457 L 883,1461" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1050,1431 L 1015,1431 L 1015,1435" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 988,1431 L 988,1435" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="970" y="1435" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=43, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1001" y="1451" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 988,1457 L 988,1461" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 837,1472 L 865,1472" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 927,1472 L 970,1472" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="943" cy="1472" r="3.5" fill="white" />
+  <path d="M 943,1467 L 943,1477" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 943,1457 L 910,1457 L 910,1461" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 883,1457 L 883,1461" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="865" y="1461" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=44, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="896" y="1477" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 883,1483 L 883,1487" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1050,1457 L 1015,1457 L 1015,1461" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 988,1457 L 988,1461" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="970" y="1461" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=44, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1001" y="1477" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 988,1483 L 988,1487" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 837,1498 L 865,1498" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 927,1498 L 970,1498" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="943" cy="1498" r="3.5" fill="white" />
+  <path d="M 943,1493 L 943,1503" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 943,1483 L 910,1483 L 910,1487" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 883,1483 L 883,1487" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="865" y="1487" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=45, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="896" y="1503" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 883,1509 L 883,1513" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1050,1483 L 1015,1483 L 1015,1487" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 988,1483 L 988,1487" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="970" y="1487" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=45, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1001" y="1503" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 988,1509 L 988,1513" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 837,1524 L 865,1524" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 927,1524 L 970,1524" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="943" cy="1524" r="3.5" fill="white" />
+  <path d="M 943,1519 L 943,1529" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 943,1509 L 910,1509 L 910,1513" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 883,1509 L 883,1513" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="865" y="1513" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=46, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="896" y="1529" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 883,1535 L 883,1539" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1050,1509 L 1015,1509 L 1015,1513" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 988,1509 L 988,1513" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="970" y="1513" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=46, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1001" y="1529" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 988,1535 L 988,1539" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 837,1550 L 865,1550" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 927,1550 L 970,1550" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="943" cy="1550" r="3.5" fill="white" />
+  <path d="M 943,1545 L 943,1555" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 943,1535 L 910,1535 L 910,1539" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 883,1535 L 883,1539" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="865" y="1539" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=47, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="896" y="1555" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1050,1535 L 1015,1535 L 1015,1539" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 988,1535 L 988,1539" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="970" y="1539" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=47, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1001" y="1555" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 883,1561 L 883,1575" fill="none" stroke="#a0692c" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 988,1561 L 988,1575" fill="none" stroke="#a0692c" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 883,1575 L 988,1575" fill="none" stroke="#a0692c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <circle cx="937.5" cy="1575" r="4.3" fill="#a0692c" />
+  <path d="M 937.5,1575 L 937.5,1595" fill="none" stroke="#a0692c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <text x="1010" y="1591" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#a0692c" text-anchor="middle">2 × 24 b</text>
+  <path d="M 1107,1200 L 1107,1245" fill="none" stroke="#285a86" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1320,1212 L 1320,1245" fill="none" stroke="#337361" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1085" y="1245" width="245" height="350" rx="7" fill="#fcfdff" stroke="#8195ab" stroke-width="1.6" />
+  <text x="1207.5" y="1273" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="650" fill="#285a86" text-anchor="middle">Group 6</text>
+  <text x="1207.5" y="1298" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#536273" text-anchor="middle">Positions i = 48…55</text>
+  <rect x="1119" y="1311" width="196" height="24" rx="3" fill="#eaf3f0" stroke="#337361" stroke-width="1.2" />
+  <text x="1217" y="1328" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#337361" text-anchor="middle">Activation-lane skew</text>
+  <text x="1166" y="1352" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" fill="#536273" text-anchor="middle">j = 0</text>
+  <text x="1271" y="1352" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" fill="#536273" text-anchor="middle">j = 1</text>
+  <path d="M 1107,1245 L 1107,1550" fill="none" stroke="#285a86" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1320,1245 L 1320,1311 L 1315,1311" fill="none" stroke="#337361" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1213,1335 L 1213,1535" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1320,1335 L 1320,1535" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1107,1368 L 1135,1368" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 1197,1368 L 1240,1368" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="1213" cy="1368" r="3.5" fill="white" />
+  <path d="M 1213,1363 L 1213,1373" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1213,1353 L 1180,1353 L 1180,1357" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1135" y="1357" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=48, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="1166" y="1373" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1153,1379 L 1153,1383" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1320,1353 L 1285,1353 L 1285,1357" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1240" y="1357" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=48, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1271" y="1373" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1258,1379 L 1258,1383" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1107,1394 L 1135,1394" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 1197,1394 L 1240,1394" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="1213" cy="1394" r="3.5" fill="white" />
+  <path d="M 1213,1389 L 1213,1399" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1213,1379 L 1180,1379 L 1180,1383" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1153,1379 L 1153,1383" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1135" y="1383" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=49, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="1166" y="1399" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1153,1405 L 1153,1409" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1320,1379 L 1285,1379 L 1285,1383" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1258,1379 L 1258,1383" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1240" y="1383" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=49, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1271" y="1399" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1258,1405 L 1258,1409" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1107,1420 L 1135,1420" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 1197,1420 L 1240,1420" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="1213" cy="1420" r="3.5" fill="white" />
+  <path d="M 1213,1415 L 1213,1425" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1213,1405 L 1180,1405 L 1180,1409" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1153,1405 L 1153,1409" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1135" y="1409" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=50, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="1166" y="1425" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1153,1431 L 1153,1435" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1320,1405 L 1285,1405 L 1285,1409" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1258,1405 L 1258,1409" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1240" y="1409" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=50, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1271" y="1425" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1258,1431 L 1258,1435" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1107,1446 L 1135,1446" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 1197,1446 L 1240,1446" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="1213" cy="1446" r="3.5" fill="white" />
+  <path d="M 1213,1441 L 1213,1451" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1213,1431 L 1180,1431 L 1180,1435" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1153,1431 L 1153,1435" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1135" y="1435" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=51, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="1166" y="1451" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1153,1457 L 1153,1461" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1320,1431 L 1285,1431 L 1285,1435" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1258,1431 L 1258,1435" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1240" y="1435" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=51, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1271" y="1451" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1258,1457 L 1258,1461" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1107,1472 L 1135,1472" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 1197,1472 L 1240,1472" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="1213" cy="1472" r="3.5" fill="white" />
+  <path d="M 1213,1467 L 1213,1477" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1213,1457 L 1180,1457 L 1180,1461" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1153,1457 L 1153,1461" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1135" y="1461" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=52, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="1166" y="1477" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1153,1483 L 1153,1487" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1320,1457 L 1285,1457 L 1285,1461" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1258,1457 L 1258,1461" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1240" y="1461" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=52, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1271" y="1477" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1258,1483 L 1258,1487" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1107,1498 L 1135,1498" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 1197,1498 L 1240,1498" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="1213" cy="1498" r="3.5" fill="white" />
+  <path d="M 1213,1493 L 1213,1503" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1213,1483 L 1180,1483 L 1180,1487" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1153,1483 L 1153,1487" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1135" y="1487" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=53, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="1166" y="1503" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1153,1509 L 1153,1513" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1320,1483 L 1285,1483 L 1285,1487" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1258,1483 L 1258,1487" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1240" y="1487" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=53, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1271" y="1503" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1258,1509 L 1258,1513" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1107,1524 L 1135,1524" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 1197,1524 L 1240,1524" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="1213" cy="1524" r="3.5" fill="white" />
+  <path d="M 1213,1519 L 1213,1529" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1213,1509 L 1180,1509 L 1180,1513" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1153,1509 L 1153,1513" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1135" y="1513" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=54, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="1166" y="1529" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1153,1535 L 1153,1539" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1320,1509 L 1285,1509 L 1285,1513" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1258,1509 L 1258,1513" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1240" y="1513" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=54, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1271" y="1529" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1258,1535 L 1258,1539" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1107,1550 L 1135,1550" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 1197,1550 L 1240,1550" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="1213" cy="1550" r="3.5" fill="white" />
+  <path d="M 1213,1545 L 1213,1555" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1213,1535 L 1180,1535 L 1180,1539" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1153,1535 L 1153,1539" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1135" y="1539" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=55, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="1166" y="1555" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1320,1535 L 1285,1535 L 1285,1539" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1258,1535 L 1258,1539" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1240" y="1539" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=55, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1271" y="1555" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1153,1561 L 1153,1575" fill="none" stroke="#a0692c" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1258,1561 L 1258,1575" fill="none" stroke="#a0692c" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1153,1575 L 1258,1575" fill="none" stroke="#a0692c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <circle cx="1207.5" cy="1575" r="4.3" fill="#a0692c" />
+  <path d="M 1207.5,1575 L 1207.5,1595" fill="none" stroke="#a0692c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <text x="1280" y="1591" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#a0692c" text-anchor="middle">2 × 24 b</text>
+  <path d="M 1377,1200 L 1377,1245" fill="none" stroke="#285a86" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1590,1212 L 1590,1245" fill="none" stroke="#337361" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1355" y="1245" width="245" height="350" rx="7" fill="#fcfdff" stroke="#8195ab" stroke-width="1.6" />
+  <text x="1477.5" y="1273" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="650" fill="#285a86" text-anchor="middle">Group 7</text>
+  <text x="1477.5" y="1298" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#536273" text-anchor="middle">Positions i = 56…63</text>
+  <rect x="1389" y="1311" width="196" height="24" rx="3" fill="#eaf3f0" stroke="#337361" stroke-width="1.2" />
+  <text x="1487" y="1328" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#337361" text-anchor="middle">Activation-lane skew</text>
+  <text x="1436" y="1352" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" fill="#536273" text-anchor="middle">j = 0</text>
+  <text x="1541" y="1352" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" fill="#536273" text-anchor="middle">j = 1</text>
+  <path d="M 1377,1245 L 1377,1550" fill="none" stroke="#285a86" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1590,1245 L 1590,1311 L 1585,1311" fill="none" stroke="#337361" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1483,1335 L 1483,1535" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1590,1335 L 1590,1535" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1377,1368 L 1405,1368" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 1467,1368 L 1510,1368" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="1483" cy="1368" r="3.5" fill="white" />
+  <path d="M 1483,1363 L 1483,1373" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1483,1353 L 1450,1353 L 1450,1357" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1405" y="1357" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=56, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="1436" y="1373" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1423,1379 L 1423,1383" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1590,1353 L 1555,1353 L 1555,1357" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1510" y="1357" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=56, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1541" y="1373" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1528,1379 L 1528,1383" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1377,1394 L 1405,1394" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 1467,1394 L 1510,1394" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="1483" cy="1394" r="3.5" fill="white" />
+  <path d="M 1483,1389 L 1483,1399" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1483,1379 L 1450,1379 L 1450,1383" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1423,1379 L 1423,1383" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1405" y="1383" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=57, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="1436" y="1399" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1423,1405 L 1423,1409" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1590,1379 L 1555,1379 L 1555,1383" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1528,1379 L 1528,1383" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1510" y="1383" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=57, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1541" y="1399" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1528,1405 L 1528,1409" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1377,1420 L 1405,1420" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 1467,1420 L 1510,1420" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="1483" cy="1420" r="3.5" fill="white" />
+  <path d="M 1483,1415 L 1483,1425" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1483,1405 L 1450,1405 L 1450,1409" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1423,1405 L 1423,1409" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1405" y="1409" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=58, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="1436" y="1425" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1423,1431 L 1423,1435" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1590,1405 L 1555,1405 L 1555,1409" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1528,1405 L 1528,1409" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1510" y="1409" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=58, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1541" y="1425" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1528,1431 L 1528,1435" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1377,1446 L 1405,1446" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 1467,1446 L 1510,1446" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="1483" cy="1446" r="3.5" fill="white" />
+  <path d="M 1483,1441 L 1483,1451" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1483,1431 L 1450,1431 L 1450,1435" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1423,1431 L 1423,1435" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1405" y="1435" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=59, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="1436" y="1451" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1423,1457 L 1423,1461" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1590,1431 L 1555,1431 L 1555,1435" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1528,1431 L 1528,1435" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1510" y="1435" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=59, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1541" y="1451" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1528,1457 L 1528,1461" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1377,1472 L 1405,1472" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 1467,1472 L 1510,1472" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="1483" cy="1472" r="3.5" fill="white" />
+  <path d="M 1483,1467 L 1483,1477" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1483,1457 L 1450,1457 L 1450,1461" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1423,1457 L 1423,1461" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1405" y="1461" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=60, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="1436" y="1477" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1423,1483 L 1423,1487" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1590,1457 L 1555,1457 L 1555,1461" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1528,1457 L 1528,1461" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1510" y="1461" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=60, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1541" y="1477" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1528,1483 L 1528,1487" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1377,1498 L 1405,1498" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 1467,1498 L 1510,1498" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="1483" cy="1498" r="3.5" fill="white" />
+  <path d="M 1483,1493 L 1483,1503" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1483,1483 L 1450,1483 L 1450,1487" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1423,1483 L 1423,1487" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1405" y="1487" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=61, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="1436" y="1503" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1423,1509 L 1423,1513" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1590,1483 L 1555,1483 L 1555,1487" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1528,1483 L 1528,1487" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1510" y="1487" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=61, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1541" y="1503" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1528,1509 L 1528,1513" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1377,1524 L 1405,1524" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 1467,1524 L 1510,1524" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="1483" cy="1524" r="3.5" fill="white" />
+  <path d="M 1483,1519 L 1483,1529" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1483,1509 L 1450,1509 L 1450,1513" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1423,1509 L 1423,1513" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1405" y="1513" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=62, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="1436" y="1529" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1423,1535 L 1423,1539" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1590,1509 L 1555,1509 L 1555,1513" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1528,1509 L 1528,1513" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1510" y="1513" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=62, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1541" y="1529" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1528,1535 L 1528,1539" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1377,1550 L 1405,1550" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 1467,1550 L 1510,1550" fill="none" stroke="#285a86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <circle cx="1483" cy="1550" r="3.5" fill="white" />
+  <path d="M 1483,1545 L 1483,1555" fill="none" stroke="#337361" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1483,1535 L 1450,1535 L 1450,1539" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1423,1535 L 1423,1539" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1405" y="1539" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=63, j=0]: one DSP48E2</title>
+  </rect>
+  <text x="1436" y="1555" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1590,1535 L 1555,1535 L 1555,1539" fill="none" stroke="#337361" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1528,1535 L 1528,1539" fill="none" stroke="#a0692c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="1510" y="1539" width="62" height="22" rx="3" fill="#e9f0f8" stroke="#285a86" stroke-width="1.2">
+    <title>PE[i=63, j=1]: one DSP48E2</title>
+  </rect>
+  <text x="1541" y="1555" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" fill="#285a86" text-anchor="middle">PE</text>
+  <path d="M 1423,1561 L 1423,1575" fill="none" stroke="#a0692c" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1528,1561 L 1528,1575" fill="none" stroke="#a0692c" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1423,1575 L 1528,1575" fill="none" stroke="#a0692c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <circle cx="1477.5" cy="1575" r="4.3" fill="#a0692c" />
+  <path d="M 1477.5,1575 L 1477.5,1595" fill="none" stroke="#a0692c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <text x="1550" y="1591" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#a0692c" text-anchor="middle">2 × 24 b</text>
+  <path d="M 667.5,1160 L 667.5,1185" fill="none" stroke="#a0692c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <circle cx="667.5" cy="1185" r="4.3" fill="#a0692c" />
+  <path d="M 937.5,1160 L 937.5,1185" fill="none" stroke="#a0692c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <circle cx="937.5" cy="1185" r="4.3" fill="#a0692c" />
+  <path d="M 1207.5,1160 L 1207.5,1185" fill="none" stroke="#a0692c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <circle cx="1207.5" cy="1185" r="4.3" fill="#a0692c" />
+  <path d="M 1477.5,1160 L 1477.5,1185" fill="none" stroke="#a0692c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <circle cx="1477.5" cy="1185" r="4.3" fill="#a0692c" />
+  <path d="M 667.5,1185 L 1625,1185" fill="none" stroke="#a0692c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 667.5,1595 L 667.5,1610" fill="none" stroke="#a0692c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <circle cx="667.5" cy="1610" r="4.3" fill="#a0692c" />
+  <path d="M 937.5,1595 L 937.5,1610" fill="none" stroke="#a0692c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <circle cx="937.5" cy="1610" r="4.3" fill="#a0692c" />
+  <path d="M 1207.5,1595 L 1207.5,1610" fill="none" stroke="#a0692c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <circle cx="1207.5" cy="1610" r="4.3" fill="#a0692c" />
+  <path d="M 1477.5,1595 L 1477.5,1610" fill="none" stroke="#a0692c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <circle cx="1477.5" cy="1610" r="4.3" fill="#a0692c" />
+  <path d="M 667.5,1610 L 1625,1610" fill="none" stroke="#a0692c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 1625,1185 L 1625,1660 L 1100,1660 L 1100,1690" fill="none" stroke="#a0692c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#sum)" />
+  <circle cx="1100" cy="1670" r="4" fill="white" />
+  <path d="M 1086,1670 L 1114,1670" fill="none" stroke="#337361" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="550" y="1690" width="1090" height="115" rx="9" fill="#fff2df" stroke="#a0692c" stroke-width="1.8" />
+  <text x="1095.0" y="1730" font-family="DejaVu Sans, sans-serif" font-size="28" font-weight="650" fill="#a0692c" text-anchor="middle">Column ends + deskew / optional PAIR merge</text>
+  <text x="1095.0" y="1769" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="400" fill="#172536" text-anchor="middle">8 group sums / column → rescale + INT48 accumulate (9 DSPs / column)</text>
+  <rect x="564" y="1846" width="440" height="105" rx="4" fill="#eaf3f0" stroke="#337361" stroke-width="1.4" />
+  <rect x="557" y="1853" width="440" height="105" rx="4" fill="#eaf3f0" stroke="#337361" stroke-width="1.4" />
+  <rect x="550" y="1860" width="440" height="105" rx="9" fill="#eaf3f0" stroke="#337361" stroke-width="1.8" />
+  <text x="770.0" y="1900" font-family="DejaVu Sans, sans-serif" font-size="27" font-weight="650" fill="#337361" text-anchor="middle">Result SRAM / FIFO × 3</text>
+  <text x="770.0" y="1939" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#172536" text-anchor="middle">32 logical rows × 192 bits</text>
+  <text x="770" y="1997" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#536273" text-anchor="middle">0.75 KiB / copy; look-ahead reads</text>
+  <path d="M 770,1805 L 770,1860" fill="none" stroke="#a0692c" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#sum)" />
+  <rect x="1050" y="1860" width="590" height="105" rx="9" fill="#f3f6f9" stroke="#285a86" stroke-width="1.8" />
+  <text x="1345.0" y="1900" font-family="DejaVu Sans, sans-serif" font-size="27" font-weight="650" fill="#285a86" text-anchor="middle">Shared FP32 epilogue  ·  E = 1</text>
+  <text x="1345.0" y="1939" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#172536" text-anchor="middle">INT48 → FP32; weight / activation scaling</text>
+  <path d="M 990,1915 L 1050,1915" fill="none" stroke="#a0692c" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#sum)" />
+  <rect x="1740" y="680" width="510" height="890" rx="10" fill="#fffdf9" stroke="#a0692c" stroke-width="2" />
+  <text x="1995.0" y="723" font-family="DejaVu Sans, sans-serif" font-size="30" font-weight="650" fill="#a0692c" text-anchor="middle">One PE (DSP48E2)</text>
+  <text x="1995.0" y="759" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#536273" text-anchor="middle">Repeated 128 times in the MXU</text>
+  <rect x="1770" y="805" width="185" height="88" rx="9" fill="#f3f6f9" stroke="#285a86" stroke-width="1.8" />
+  <text x="1862.5" y="845" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="650" fill="#285a86" text-anchor="middle">Wlo / Whi</text>
+  <text x="1862.5" y="884" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#172536" text-anchor="middle">8-bit lanes</text>
+  <rect x="2035" y="805" width="185" height="88" rx="9" fill="#eaf3f0" stroke="#337361" stroke-width="1.8" />
+  <text x="2127.5" y="845" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="650" fill="#337361" text-anchor="middle">Activation</text>
+  <text x="2127.5" y="884" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#172536" text-anchor="middle">8-bit signed</text>
+  <rect x="1770" y="935" width="185" height="92" rx="9" fill="#f3f6f9" stroke="#285a86" stroke-width="1.8" />
+  <text x="1862.5" y="975" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="650" fill="#285a86" text-anchor="middle">Select + Wreg*</text>
+  <rect x="2035" y="935" width="185" height="92" rx="9" fill="#eaf3f0" stroke="#337361" stroke-width="1.8" />
+  <text x="2127.5" y="975" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="650" fill="#337361" text-anchor="middle">B register</text>
+  <path d="M 1862,893 L 1862,935" fill="none" stroke="#285a86" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 2127,893 L 2127,935" fill="none" stroke="#337361" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#green)" />
+  <rect x="1910" y="1070" width="165" height="85" rx="9" fill="#eef3f8" stroke="#285a86" stroke-width="1.8" />
+  <text x="1992.5" y="1110" font-family="DejaVu Sans, sans-serif" font-size="44" font-weight="600" fill="#285a86" text-anchor="middle">×</text>
+  <text x="1992.5" y="1139" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" fill="#172536" text-anchor="middle">8 × 8 product</text>
+  <path d="M 1862,1027 L 1862,1045 L 1950,1045 L 1950,1070" fill="none" stroke="#285a86" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 2127,1027 L 2127,1045 L 2040,1045 L 2040,1070" fill="none" stroke="#337361" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#green)" />
+  <rect x="1910" y="1190" width="165" height="72" rx="9" fill="#fff2df" stroke="#a0692c" stroke-width="1.8" />
+  <text x="1992.5" y="1230" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="650" fill="#a0692c" text-anchor="middle">M register</text>
+  <path d="M 1992.5,1155 L 1992.5,1190" fill="none" stroke="#a0692c" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#sum)" />
+  <rect x="1910" y="1305" width="165" height="75" rx="9" fill="#fff2df" stroke="#a0692c" stroke-width="1.8" />
+  <text x="1992.5" y="1352" font-family="DejaVu Sans, sans-serif" font-size="46" font-weight="600" fill="#a0692c" text-anchor="middle">+</text>
+  <path d="M 1992.5,1262 L 1992.5,1305" fill="none" stroke="#a0692c" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#sum)" />
+  <path d="M 1770,1343 L 1910,1343" fill="none" stroke="#a0692c" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#sum)" />
+  <text x="1780" y="1322" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#a0692c" text-anchor="start">PCIN (48 b)</text>
+  <rect x="1910" y="1415" width="165" height="72" rx="9" fill="#fff2df" stroke="#a0692c" stroke-width="1.8" />
+  <text x="1992.5" y="1455" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="650" fill="#a0692c" text-anchor="middle">P register†</text>
+  <path d="M 1992.5,1380 L 1992.5,1415" fill="none" stroke="#a0692c" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#sum)" />
+  <path d="M 2075,1451 L 2200,1451" fill="none" stroke="#a0692c" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#sum)" />
+  <text x="2192" y="1428" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" fill="#a0692c" text-anchor="end">PCOUT</text>
+  <text x="1760" y="1516" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" fill="#536273" text-anchor="start">* W registers are used in column 1.</text>
+  <text x="1760" y="1545" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" fill="#536273" text-anchor="start">† Chain ends latch P in the column-end unit.</text>
+  <rect x="1740" y="1590" width="510" height="380" rx="9" fill="white" stroke="#536273" stroke-width="1.8" />
+  <text x="1995.0" y="1630" font-family="DejaVu Sans, sans-serif" font-size="28" font-weight="650" fill="#536273" text-anchor="middle">Memory and dataflow</text>
+  <text x="1995.0" y="1669" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="middle">TMEM and operand buffers are shared.</text>
+  <text x="1995.0" y="1700" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="middle">PEs contain pipeline registers.</text>
+  <text x="1995.0" y="1731" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="middle">No per-PE SRAM is instantiated.</text>
+  <text x="1995.0" y="1762" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="middle">Each 8-PE chain starts with PCIN = 0.</text>
+  <text x="1995.0" y="1793" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="middle">Group outputs concatenate into lanes;</text>
+  <text x="1995.0" y="1824" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="middle">chains do not continue between groups.</text>
+  <text x="1995.0" y="1855" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="middle">Capacities denote usable data storage;</text>
+  <text x="1995.0" y="1886" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="middle">BRAM granularity / padding excluded.</text>
+  <path d="M 60,2070 L 130,2070" fill="none" stroke="#285a86" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <text x="148" y="2078" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="400" fill="#285a86" text-anchor="start">Weights</text>
+  <path d="M 530,2070 L 600,2070" fill="none" stroke="#337361" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#green)" />
+  <text x="618" y="2078" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="400" fill="#337361" text-anchor="start">Activations / tensor I/O</text>
+  <path d="M 1260,2070 L 1330,2070" fill="none" stroke="#a0692c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#sum)" />
+  <text x="1348" y="2078" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="400" fill="#a0692c" text-anchor="start">Partial / accumulated sums</text>
+  <text x="55" y="2121" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#536273" text-anchor="start">Logical connections, not a placement diagram. Crossings without dots are not junctions. Control wiring is omitted for clarity.</text>
+</svg>

@@ -364,12 +364,14 @@ def gdn_desc(rows, cols) -> StreamDesc:
     return state_desc(rows, cols, D_DELTA, 1, "const", True)
 
 
-def stream_hw_cfg(d: StreamDesc, flags: int = 0) -> dict | None:
+def stream_hw_cfg(d: StreamDesc, flags: int = 0, lanes: int = 8) -> dict | None:
     """The v1 hardware's configuration for a descriptor (docs/stream.md, 4.3 / 4.4), or None if
     the board's engine cannot run it (the compiler then falls back to VOPs)."""
     if flags & (F_SRC_T | F_DST_T | F_NODST):
         return None
-    if not (0 < d.rows <= DSTEP_MAX_ROWS) or d.cols % 64 or not (0 < d.cols <= 256):
+    if lanes not in (4, 8):
+        return None
+    if not (0 < d.rows <= 32 * lanes) or d.cols % 64 or not (0 < d.cols <= 32 * lanes):
         return None
     if d.q_self or d.out_p2 or d.o_reg_en or d.rinit or d.rsave or d.srs or d.drs:
         return None
@@ -383,7 +385,7 @@ def stream_hw_cfg(d: StreamDesc, flags: int = 0) -> dict | None:
     uses_a = dm in (0, 1, 3)
     if uses_a != d.a_en or (d.a_en and (d.a_op != A_SLOT or d.a_idx not in (1, 2))):
         return None
-    return {"ns": d.cols // DSTEP_LANES, "rows": d.rows, "a_en": d.a_en,
+    return {"ns": d.cols // lanes, "rows": d.rows, "a_en": d.a_en,
             "a_sel": int(d.a_idx == 2), "dmode": dm, "g_src": g, "q_en": d.q_en}
 
 

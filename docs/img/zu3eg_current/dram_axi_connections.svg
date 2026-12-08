@@ -1,0 +1,143 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="220mm" height="173.750mm" viewBox="0 0 1760 1390" role="img" aria-labelledby="title description">
+  <title id="title">DRAM and AXI connections</title>
+  <desc id="description">Each 256-bit AXI master crosses from 200 MHz to 332.8125 MHz before downsizing to 128 bits. HP0 and HP1 share a PS DDR controller and one 2-GiB DDR4 memory. DDR physical clocks are unchanged. Weights use either path, DMA uses HP0, scales and scalar stores use HP1.</desc>
+  <defs>
+    <marker id="data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#172536" />
+    </marker>
+    <marker id="data-back" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M10,0 L0,5 L10,10 Z" fill="#172536" />
+    </marker>
+    <marker id="blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#285a86" />
+    </marker>
+    <marker id="blue-back" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M10,0 L0,5 L10,10 Z" fill="#285a86" />
+    </marker>
+    <marker id="green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#337361" />
+    </marker>
+    <marker id="green-back" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M10,0 L0,5 L10,10 Z" fill="#337361" />
+    </marker>
+    <marker id="control" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#536273" />
+    </marker>
+    <marker id="control-back" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M10,0 L0,5 L10,10 Z" fill="#536273" />
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1760" height="1390" rx="9" fill="white" stroke="none" stroke-width="1.8" />
+  <text x="55" y="62" font-family="DejaVu Sans, sans-serif" font-size="38" font-weight="650" fill="#172536" text-anchor="start">DRAM and AXI connections</text>
+  <text x="55" y="105" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#536273" text-anchor="start">Independent HP0 / HP1 paths • asynchronous clock crossing before width conversion</text>
+  <rect x="28" y="155" width="607" height="840" rx="0" fill="#f0f5fa" stroke="none" stroke-width="1.8" />
+  <rect x="635" y="155" width="590" height="840" rx="0" fill="#f0f6f1" stroke="none" stroke-width="1.8" />
+  <text x="55" y="192" font-family="DejaVu Sans, sans-serif" font-size="26" font-weight="600" fill="#285a86" text-anchor="start">PL core domain  ·  200 MHz</text>
+  <text x="770" y="192" font-family="DejaVu Sans, sans-serif" font-size="26" font-weight="600" fill="#337361" text-anchor="start">HP AXI  ·  332.8125 MHz</text>
+  <path d="M 635,210 L 635,992" fill="none" stroke="#536273" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="9 7" />
+  <rect x="1030" y="220" width="445" height="940" rx="12" fill="none" stroke="#9aa8b6" stroke-width="1.8" stroke-dasharray="10 7" />
+  <text x="1050" y="252" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="600" fill="#536273" text-anchor="start">Zynq processing system (PS)</text>
+  <rect x="50" y="225" width="420" height="745" rx="11" fill="white" stroke="#285a86" stroke-width="1.8" />
+  <text x="260" y="265" font-family="DejaVu Sans, sans-serif" font-size="27" font-weight="650" fill="#285a86" text-anchor="middle">Two-path memory adapter</text>
+  <rect x="80" y="295" width="360" height="135" rx="9" fill="#f3f6f9" stroke="#285a86" stroke-width="1.8" />
+  <text x="260.0" y="335" font-family="DejaVu Sans, sans-serif" font-size="26" font-weight="650" fill="#285a86" text-anchor="middle">Adaptive burst routing</text>
+  <text x="260.0" y="374" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#172536" text-anchor="middle">512 B weight regions</text>
+  <text x="260.0" y="405" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#172536" text-anchor="middle">Ordered tagged responses</text>
+  <path d="M 260,430 L 260,450" fill="none" stroke="#285a86" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+  <circle cx="260" cy="450" r="4.3" fill="#285a86" />
+  <path d="M 260,450 L 260,485" fill="none" stroke="#285a86" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <path d="M 260,450 L 65,450 L 65,835 L 80,835" fill="none" stroke="#285a86" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)" />
+  <rect x="80" y="485" width="360" height="150" rx="9" fill="#f3f6f9" stroke="#285a86" stroke-width="1.8" />
+  <text x="260.0" y="525" font-family="DejaVu Sans, sans-serif" font-size="27" font-weight="650" fill="#285a86" text-anchor="middle">HP0 bridge</text>
+  <text x="260.0" y="564" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#172536" text-anchor="middle">Weights; DMA reads / writes</text>
+  <text x="260.0" y="595" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#172536" text-anchor="middle">16 read credits; 4 write credits</text>
+  <rect x="80" y="740" width="360" height="200" rx="9" fill="#f3f6f9" stroke="#285a86" stroke-width="1.8" />
+  <text x="260.0" y="780" font-family="DejaVu Sans, sans-serif" font-size="27" font-weight="650" fill="#285a86" text-anchor="middle">HP1 bridge</text>
+  <text x="260.0" y="819" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" fill="#172536" text-anchor="middle">Weights (B); scales (A); SW writes</text>
+  <text x="260.0" y="850" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" fill="#172536" text-anchor="middle">16 read credits; 4 write credits</text>
+  <rect x="104" y="860" width="312" height="58" rx="7" fill="#eaf3f0" stroke="#337361" stroke-width="1.8" />
+  <text x="260" y="898" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="600" fill="#337361" text-anchor="middle">Scale cache  ·  1 KiB</text>
+  <text x="260" y="962" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" fill="#536273" text-anchor="middle">Cache applies to A reads only</text>
+  <rect x="540" y="480" width="190" height="160" rx="9" fill="#f3f6f9" stroke="#285a86" stroke-width="1.8" />
+  <text x="635.0" y="520" font-family="DejaVu Sans, sans-serif" font-size="27" font-weight="650" fill="#285a86" text-anchor="middle">AXI CDC</text>
+  <text x="635.0" y="559" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#172536" text-anchor="middle">256 → 256 bit</text>
+  <text x="635.0" y="590" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#172536" text-anchor="middle">Asynchronous</text>
+  <text x="635.0" y="621" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#172536" text-anchor="middle">3 sync stages</text>
+  <rect x="780" y="480" width="210" height="160" rx="9" fill="#f3f6f9" stroke="#285a86" stroke-width="1.8" />
+  <text x="885.0" y="520" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="650" fill="#285a86" text-anchor="middle">AXI downsizer</text>
+  <text x="885.0" y="559" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="middle">256 → 128 bit</text>
+  <text x="885.0" y="590" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="middle">At the HP clock</text>
+  <rect x="1050" y="500" width="160" height="120" rx="9" fill="#f4f5f7" stroke="#536273" stroke-width="1.8" />
+  <text x="1130.0" y="540" font-family="DejaVu Sans, sans-serif" font-size="30" font-weight="650" fill="#536273" text-anchor="middle">HP0</text>
+  <text x="1130.0" y="579" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" fill="#172536" text-anchor="middle">128-bit AXI4</text>
+  <path d="M 440,560 L 540,560" fill="none" stroke="#172536" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#data)" marker-start="url(#data-back)" />
+  <path d="M 730,560 L 780,560" fill="none" stroke="#172536" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#data)" marker-start="url(#data-back)" />
+  <path d="M 990,560 L 1050,560" fill="none" stroke="#172536" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#data)" marker-start="url(#data-back)" />
+  <text x="482" y="542" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" fill="#172536" text-anchor="middle">256 b</text>
+  <text x="1020" y="542" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" fill="#172536" text-anchor="middle">128 b</text>
+  <rect x="540" y="760" width="190" height="160" rx="9" fill="#f3f6f9" stroke="#285a86" stroke-width="1.8" />
+  <text x="635.0" y="800" font-family="DejaVu Sans, sans-serif" font-size="27" font-weight="650" fill="#285a86" text-anchor="middle">AXI CDC</text>
+  <text x="635.0" y="839" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#172536" text-anchor="middle">256 → 256 bit</text>
+  <text x="635.0" y="870" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#172536" text-anchor="middle">Asynchronous</text>
+  <text x="635.0" y="901" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#172536" text-anchor="middle">3 sync stages</text>
+  <rect x="780" y="760" width="210" height="160" rx="9" fill="#f3f6f9" stroke="#285a86" stroke-width="1.8" />
+  <text x="885.0" y="800" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="650" fill="#285a86" text-anchor="middle">AXI downsizer</text>
+  <text x="885.0" y="839" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="middle">256 → 128 bit</text>
+  <text x="885.0" y="870" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="middle">At the HP clock</text>
+  <rect x="1050" y="780" width="160" height="120" rx="9" fill="#f4f5f7" stroke="#536273" stroke-width="1.8" />
+  <text x="1130.0" y="820" font-family="DejaVu Sans, sans-serif" font-size="30" font-weight="650" fill="#536273" text-anchor="middle">HP1</text>
+  <text x="1130.0" y="859" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" fill="#172536" text-anchor="middle">128-bit AXI4</text>
+  <path d="M 440,840 L 540,840" fill="none" stroke="#172536" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#data)" marker-start="url(#data-back)" />
+  <path d="M 730,840 L 780,840" fill="none" stroke="#172536" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#data)" marker-start="url(#data-back)" />
+  <path d="M 990,840 L 1050,840" fill="none" stroke="#172536" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#data)" marker-start="url(#data-back)" />
+  <text x="482" y="822" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" fill="#172536" text-anchor="middle">256 b</text>
+  <text x="1020" y="822" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" fill="#172536" text-anchor="middle">128 b</text>
+  <rect x="1270" y="620" width="180" height="170" rx="9" fill="#f4f5f7" stroke="#536273" stroke-width="1.8" />
+  <text x="1360.0" y="660" font-family="DejaVu Sans, sans-serif" font-size="28" font-weight="650" fill="#536273" text-anchor="middle">PS DDR</text>
+  <text x="1360.0" y="699" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="400" fill="#172536" text-anchor="middle">controller</text>
+  <text x="1360.0" y="730" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="400" fill="#172536" text-anchor="middle">Shared</text>
+  <path d="M 1210,560 L 1240,560 L 1240,660 L 1270,660" fill="none" stroke="#172536" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#data)" marker-start="url(#data-back)" />
+  <path d="M 1210,840 L 1240,840 L 1240,750 L 1270,750" fill="none" stroke="#172536" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#data)" marker-start="url(#data-back)" />
+  <rect x="1510" y="620" width="200" height="170" rx="9" fill="#f0f3f7" stroke="#536273" stroke-width="1.8" />
+  <text x="1610.0" y="660" font-family="DejaVu Sans, sans-serif" font-size="34" font-weight="650" fill="#536273" text-anchor="middle">2 GiB</text>
+  <text x="1610.0" y="699" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="middle">PS DDR4</text>
+  <text x="1610.0" y="730" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="middle">External memory</text>
+  <path d="M 1450,705 L 1510,705" fill="none" stroke="#172536" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#data)" marker-start="url(#data-back)" />
+  <text x="1480" y="684" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" fill="#172536" text-anchor="middle">DDR4</text>
+  <text x="1610" y="835" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#536273" text-anchor="middle">Weights, states,</text>
+  <text x="1610" y="867" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#536273" text-anchor="middle">embeddings and</text>
+  <text x="1610" y="899" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#536273" text-anchor="middle">programs</text>
+  <rect x="1510" y="280" width="200" height="100" rx="9" fill="white" stroke="#536273" stroke-width="1.8" />
+  <text x="1610.0" y="320" font-family="DejaVu Sans, sans-serif" font-size="27" font-weight="650" fill="#536273" text-anchor="middle">Host PC</text>
+  <text x="1610.0" y="359" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="middle">Inputs / outputs</text>
+  <rect x="1270" y="375" width="180" height="160" rx="9" fill="#f4f5f7" stroke="#536273" stroke-width="1.8" />
+  <text x="1360.0" y="415" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="650" fill="#536273" text-anchor="middle">A53 + GEM3</text>
+  <text x="1360.0" y="454" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" fill="#172536" text-anchor="middle">Bare-metal</text>
+  <text x="1360.0" y="485" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" fill="#172536" text-anchor="middle">Ethernet</text>
+  <text x="1360.0" y="516" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" fill="#172536" text-anchor="middle">monitor</text>
+  <path d="M 1510,330 L 1460,330 L 1460,430 L 1450,430" fill="none" stroke="#172536" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#data)" marker-start="url(#data-back)" />
+  <text x="1355" y="311" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#536273" text-anchor="middle">Ethernet</text>
+  <path d="M 1360,535 L 1360,620" fill="none" stroke="#172536" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#data)" marker-start="url(#data-back)" />
+  <text x="1380" y="583" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" fill="#536273" text-anchor="start">DDR I/O</text>
+  <rect x="1050" y="1050" width="400" height="110" rx="9" fill="#f4f5f7" stroke="#536273" stroke-width="1.8" />
+  <text x="1250.0" y="1090" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="650" fill="#536273" text-anchor="middle">PS control master</text>
+  <text x="1250.0" y="1129" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#172536" text-anchor="middle">M_AXI_HPM0_LPD • 32-bit</text>
+  <rect x="540" y="1050" width="450" height="110" rx="9" fill="#f4f5f7" stroke="#536273" stroke-width="1.8" />
+  <text x="765.0" y="1090" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="650" fill="#536273" text-anchor="middle">AXI4-Lite interconnect</text>
+  <text x="765.0" y="1129" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#172536" text-anchor="middle">32-bit control • 200 MHz</text>
+  <rect x="50" y="1050" width="420" height="110" rx="9" fill="#f4f5f7" stroke="#536273" stroke-width="1.8" />
+  <text x="260.0" y="1090" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="650" fill="#536273" text-anchor="middle">Accelerator CSRs</text>
+  <text x="260.0" y="1129" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="400" fill="#172536" text-anchor="middle">Run / loader; cache / fence counters</text>
+  <path d="M 1050,1105 L 990,1105" fill="none" stroke="#536273" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="9 7" marker-end="url(#control)" marker-start="url(#control-back)" />
+  <path d="M 540,1105 L 470,1105" fill="none" stroke="#536273" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="9 7" marker-end="url(#control)" marker-start="url(#control-back)" />
+  <text x="1280" y="1196" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#536273" text-anchor="middle">HP2 / HP3 disabled</text>
+  <rect x="50" y="1200" width="940" height="113" rx="8" fill="#eaf3f0" stroke="#337361" stroke-width="1.8" />
+  <text x="75" y="1233" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="650" fill="#337361" text-anchor="start">Address-aware scale-cache coherence</text>
+  <text x="75" y="1265" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#172536" text-anchor="start">Overlapping writes invalidate resident / in-flight scale regions.</text>
+  <text x="75" y="1295" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#172536" text-anchor="start">Unrelated writes preserve hits; pending addresses are tracked through BRESP.</text>
+  <text x="1260" y="1252" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#536273" text-anchor="middle">Clock generation: PS PL0 100 MHz</text>
+  <text x="1260" y="1284" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#536273" text-anchor="middle">→ two independent PL MMCMs</text>
+  <text x="1260" y="1316" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#536273" text-anchor="middle">→ core 200 MHz; HP AXI 332.8125 MHz</text>
+  <text x="55" y="1357" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#536273" text-anchor="start">Both HP ports share the same DDR controller. The physical DDR clock remains unchanged.</text>
+</svg>

@@ -96,14 +96,15 @@ module otpu_se_tail
   localparam int LM = 2, LA = 4;
   localparam int NP = 64;
   localparam int RL = NP / L;
-  localparam int CBD = 256 / L;               // column buffers: 256 columns over the lanes
+  // The four-lane engine covers Qwen's 128x128 heads without widening stream tags.
+  localparam int CBD = 32;                    // max dimension = 32 * LANES
   localparam int CBW = $clog2(CBD);
   localparam int LW = $clog2(L);
   localparam int SL = 1 + LM + LA;
   // X -> U: the last segment of a row reaches the tree TA later, its root RD later
   // (otpu_vtree: at most 28 for LANES 8), d three multiply-adds (3 SL) and a FIFO write after
   // that; a row's first segment is ns - 1 ahead of its last (ns <= CBD)
-  localparam int RD_MAX = 28;
+  localparam int RD_MAX = L == 4 ? 46 : 28;   // otpu_vtree row_last -> root
   localparam int T_U0 = (CBD - 1) + TA + RD_MAX + 3 * SL + 3;
   // A row's Q window reaches the shared tree DQ = T_U + SL + LM + LA + QD - TA pe
   // cycles after its A window. At ns = 16, 24 and 32 the windows (the last RL segments of each
@@ -113,13 +114,14 @@ module otpu_se_tail
     int d, o;
     d = t0 + SL + LM + LA + QD - TA;
     o = (d + RL - 1) / RL;
-    while (o % 2 == 0 || o % 3 == 0) o++;
+    // Four lanes support ns=32 only (64 columns are padded to 128): no ns=24 window.
+    while (o % 2 == 0 || (L == 8 && o % 3 == 0)) o++;
     return o * RL - d;
   endfunction
   localparam int T_U = T_U0 + q_pad(T_U0);
-  localparam int UBD = 128;                   // delay buffer (> T_U)
+  localparam int UBD = L == 4 ? 256 : 128;    // delay buffer (> T_U)
   localparam int DFD = 8;                     // d FIFO
-  initial if (L != 8 || T_U >= UBD || RL < LA + 1)
+  initial if ((L != 4 && L != 8) || T_U >= UBD || RL < LA + 1)
     $fatal(1, "otpu_se_tail: unsupported LANES / TA");
 
   localparam f32_t F_NZ = 32'h8000_0000;      // -0: (a*b) + -0 == a*b exactly
@@ -164,10 +166,10 @@ module otpu_se_tail
       if (fk == SF_G) gb[fi[l]] <= fd[l];
     end
     // pad64: the columns past 64 (segments 8..15) read +0
-    assign kx[l] = (c_pad && xj[CBW-1:3] != '0) ? F_ZERO : kb[xj];
-    assign ku[l] = (c_pad && uj[CBW-1:3] != '0) ? F_ZERO : kb2[uj];
-    assign qu[l] = (c_pad && uj[CBW-1:3] != '0) ? F_ZERO : qb[uj];
-    assign gu[l] = (c_pad && uj[CBW-1:3] != '0) ? F_ZERO : gb[uj];
+    assign kx[l] = (c_pad && 32'(xj) >= 64 / L) ? F_ZERO : kb[xj];
+    assign ku[l] = (c_pad && 32'(uj) >= 64 / L) ? F_ZERO : kb2[uj];
+    assign qu[l] = (c_pad && 32'(uj) >= 64 / L) ? F_ZERO : qb[uj];
+    assign gu[l] = (c_pad && 32'(uj) >= 64 / L) ? F_ZERO : gb[uj];
     assign vl[l] = vb[rv[7:LW]];
   end
   assign vr = vl[rv[LW-1:0]];
@@ -295,7 +297,7 @@ module otpu_se_tail
   // reaches Q) and its Q terms are +0 (its Y is dropped by the DMA)
   f32_t  nw [L];
   ss_meta_t um_y;
-  wire   upad = c_pad && um.j[4:3] != '0;
+  wire   upad = c_pad && 32'(um.j) >= 64 / L;
   // U's and Q's units: on cen (lane l's copy), with the composite's operands in VOP mode
   for (genvar l = 0; l < L; l++) begin : g_u
     f32_t ra, rg, rc, re;

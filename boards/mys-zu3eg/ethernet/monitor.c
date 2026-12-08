@@ -13,7 +13,7 @@
 #define CSR 0x80000000U
 #define MAX_TRANSFER (16U << 20)
 static struct tcp_pcb *client;
-static uint32_t header[4], arguments[8], reply[8];
+static uint32_t header[4], arguments[8], reply[16];
 static unsigned header_bytes, argument_bytes;
 static uint32_t operation, address, remaining;
 static unsigned char *transmit;

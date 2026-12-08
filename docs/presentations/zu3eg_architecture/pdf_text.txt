@@ -1,0 +1,678 @@
+ARCHITECTURE AND DATAFLOW
+
+
+
+Qwen3.5-0.8B: text decoder on ZU3EG
+
+                                                                                  From the model
+                                                                                  to one processing element
+                                                                                  01   Model and DeltaNet
+
+                                                                                  02   DRAM, SRAM and VPU lanes
+
+                                                                                  03   128 PEs and a worked example
+
+                                                                                  04   DSPs and measured performance
+
+
+
+Verified profile: mys-zu3eg:d64-m2-r6-cl2-fused | Presentation: 9 November 2026                                        01
+MODEL
+
+
+
+Text-only Qwen: a 24-layer hybrid decoder
+
+  0.8B                                                24                       1024               248,320
+  Model family                                        Decoder layers           Hidden width       Vocabulary
+
+
+     One four-layer pattern
+
+       Gated DeltaNet                                 Gated DeltaNet         Gated DeltaNet   Gated attention
+       + FFN                                          + FFN                  + FFN            + FFN
+
+
+
+                                                                       Repeat × 6
+       INT4 body + INT8 head • FP32 state/vector arithmetic • FFN width 3584
+
+       ≈ 1.55 GOP per decode token at short context (1 MAC = 2 operations)
+
+   Different layer types explain why the design needs both an integer MXU and a FP32 VPU.
+Source: local checkpoint config; official Qwen configuration [S2]                                               02
+DELTANET
+
+
+
+DeltaNet: a compact memory inside the model
+
+                                                                    Key / value
+                                                                    Identify the association to store.
+
+
+                                                                    Delta update
+                                                                    Correct the state’s current prediction.
+
+
+                                                                    Gate + query
+                                                                    Retain useful memory, then read an output.
+
+
+
+
+  A fixed-size recurrent state summarizes history in each DeltaNet layer.
+Paper figure: Yang et al., ICLR 2025, Fig. 1 (cropped); CC BY 4.0                                                03
+DELTANET
+
+
+
+One Gated DeltaNet update, in four steps
+
+
+    1 Retain                                             2 Predict             3 Correct                    4 Read
+    Scale old state by g                                 Read memory with k    Write β × prediction         Query updated state
+                                                                               error                        with q
+
+
+
+
+         State per head                                                       Model-level distinction
+         128 × 128 FP32 = 64 KiB                                              Full-attention layers retain their KV cache.
+
+
+
+
+  The learned model weights are used for projections; DeltaNet updates recurrent state.
+Simplified recurrence [S1]; mapped to current RTL [S4]                                                                        04
+MODEL BENCHMARKS
+
+
+
+Published model scores give task-level context
+
+   MMLU-Pro                                                                                    29.7
+
+   MMLU-Redux                                                                                  48.5
+
+   C-Eval                                                                                      46.4
+
+   IFEval                                                                                      52.1
+
+                                               0                   Score (0–100)   100
+
+
+
+
+  Board correctness is ISA bit-exactness; public task accuracy was not re-evaluated at INT4.
+Official model-card results — non-thinking mode (upstream model)                                      05
+SYSTEM
+
+
+
+Two independent AXI paths feed one shared DDR
+
+  Memory adapter                                   AXI CDC × 2       Downsize × 2    HP0 + HP1
+  200 MHz                                          Independent       256 → 128 bit   Shared PS DDR
+  256-bit masters                                  clock crossings   332.8125 MHz    2 GiB DDR4
+
+
+
+
+    Weights use both paths; DMA uses HP0; scales / scalar stores use HP1.
+    Prepared DDR image: 1.49 GiB, including the FP32 embedding table.
+
+  Clock crossing stays wide; width conversion happens at the faster HP clock.
+Source: boards/mys-zu3eg/build.tcl; existing DRAM/AXI figure [S4]                                    06
+CORE
+
+
+
+Inside the accelerator: three cooperating datapaths
+
+                                                                  MXU — integer projections
+                                                                  128 PEs consume streamed weights and ACT
+                                                                  rows.
+
+
+                                                                  VPU — vector / recurrent work
+                                                                  Four FP32 lanes share reduction and stream
+                                                                  arithmetic.
+
+
+                                                                  DMA — data movement
+                                                                  Connect DRAM state, operand buffers and
+                                                                  TMEM.
+
+
+
+
+Existing accelerator_architecture.png; current RTL/profile [S4]                                                07
+MEMORY HIERARCHY
+
+
+
+SRAM reuse keeps operands close to computation
+
+   TMEM: 256 KiB shared scratchpad
+   Four banks; four hashed sub-banks per bank.
+
+
+
+    ACT SRAM                                                         Weight FIFO               Scale FIFO
+    6 activation rows                                                128 × 64 B = 8 KiB        2.5 KiB logical
+    36 KiB + scale records                                           Replay streamed weights   Block metadata / scales
+
+
+
+     IMEM holds the program. Result SRAM buffers completed rows before FP32 writeback.
+
+
+  The SRAMs are shared buffers; the PEs themselves use registers, not local SRAMs.
+Logical capacities from RTL parameters; BRAM padding excluded [S4]                                                       08
+VPU
+
+
+
+Four VPU lanes process four FP32 elements per issue
+
+      Bank 0                                           Bank 1                  Bank 2                  Bank 3
+      4 × 16 KiB sub-banks                             4 × 16 KiB sub-banks    4 × 16 KiB sub-banks    4 × 16 KiB sub-banks
+
+
+
+
+      Lane 0                                           Lane 1                  Lane 2                  Lane 3
+      FP32 arithmetic                                  FP32 arithmetic         FP32 arithmetic         FP32 arithmetic
+      operand A + operand B                            operand A + operand B   operand A + operand B   operand A + operand B
+
+
+
+
+            FP32 result                                    FP32 result            FP32 result             FP32 result
+
+
+  Pipeline latency is several clocks; nonlinear functions and reductions need additional work.
+Source: otpu_vpu.sv, otpu_tmem.sv and otpu_slice.sv [S4]                                                                   09
+VPU REDUCTIONS
+
+
+
+VPU reductions combine values through one shared tree
+
+     Example: SUM of 128 values, all equal to 1
+
+      Lane 0                                          Lane 1                 Lane 2            Lane 3
+      16 partial sums                                 16 partial sums        16 partial sums   16 partial sums
+      each equal to 2                                 each equal to 2        each equal to 2   each equal to 2
+
+
+
+
+                                                          Shared folding tree
+                                                          64 partials → SUM = 128
+
+      Elementwise operations keep four outputs; reductions combine the vector into a row result.
+
+  Four lanes handle vector math; one shared folding tree handles reductions.
+Conceptual RSUM example; 64-partial reduction in otpu_vpu.sv [S4]                                                10
+VPU AND BANKS
+
+
+
+A lane is routed to a bank — it is not permanently tied
+
+    Example: an unaligned four-word vector starts at address 3
+
+
+      Bank 0                                         Bank 1                 Bank 2           Bank 3
+      Address 4                                      Address 5              Address 6        Address 3
+
+
+
+
+        Lane 0: word 3                                Lane 1: word 4        Lane 2: word 5   Lane 3: word 6
+
+
+      Conflicting requests are arbitrated or replayed; returned element order is preserved.
+
+
+Bank = word address mod 4; conflict/replay behavior from TMEM_IMPL=3 [S4]                                     11
+PE ARRAY
+
+
+
+The 128 PEs form eight independent reduction groups
+
+                                                                 8 × 8 × 2 = 128
+                                                                 Groups × chain stages × columns
+
+
+
+                                                                 Horizontal: weights
+                                                                 Column 0 → column 1 register
+                                                                 hops.
+
+
+                                                                 Vertical: partial sums
+                                                                 Each chain reduces eight
+                                                                 products.
+
+
+
+
+Existing PE/SRAM figure, folded logical view; otpu_mxu.sv [S4]                                     12
+PE
+
+
+
+One PE multiplies; its column end completes the reduction
+
+                                                          PE: one DSP48E2
+                                                          product + incoming partial sum
+
+
+                                                          Eight PEs → one group sum
+                                                          Independent chains; no carry between groups.
+
+
+
+                                                          Eight groups → one column result
+                                                          Rescale / accumulate, then shared FP32 epilogue.
+
+
+
+
+Existing PE inset + otpu_tech_dsp.sv / otpu_mxu.sv [S4]                                                      13
+MXU DATAFLOW
+
+
+
+What stays, and what moves, during an MXU operation?
+
+                                                           ONE of eight parallel groups        HOLD activations
+                                                                                               Input-stationary in SRAM; PE inputs change.
+                                                            Column 0                Column 1
+                                                                        Weights →
+   ACT SRAM                                                      PE 0                 PE 0
+   Activation rows                          Read                 PE 1                 PE 1     STREAM weights
+                                                                                               Not weight-stationary in PEs. FIFO replay reuses
+   remain here.                                                  PE 2                 PE 2
+                                                                                               weights.
+                                                                 PE 3                 PE 3
+                                                                 PE 4                 PE 4
+   Read a new block                                              PE 5                 PE 5     MOVE partial sums
+   into the PEs.                                                 PE 6                 PE 6
+                                                                                               Each 8-PE chain passes sums onward.
+                                                                 PE 7                 PE 7
+
+    Reused for successive
+     output weight rows                                        8 group sums per column         HOLD running outputs
+                                                                                               Output-stationary at column-end 48-bit registers.
+                                                              CE₀ reg               CE₁ reg
+
+
+  Hybrid: ACT stationary in SRAM; weights stream; outputs stationary at column ends.
+RTL: ACT RAM / MXU / DSP; terminology: Eyeriss, ISCA 2016 (linked)                                                                                 14
+CONTINUOUS EXAMPLE · 1 / 11
+
+
+
+1. Start with two input rows in ACT SRAM
+    First goal: compute one output for row A and one output for row B.
+
+    Row A                          First block: inputs 0–63                Second block: inputs 64–127
+    Column 0                       64 values, each equal to 1              64 values, each equal to 1
+
+
+    Row B                          First block: inputs 0–63                Second block: inputs 64–127
+    Column 1                       64 values, each equal to 2              64 values, each equal to 2
+
+
+      Weight row 0: first 64 weights = 1; next 64 weights = 2.
+
+  Both activation rows remain in ACT SRAM while the weight blocks stream through the PEs.
+INT8 teaching example; effective scales = 1; stages are not clock cycles                                 15
+CONTINUOUS EXAMPLE · 2 / 11
+
+
+
+2. One PE adds its product to the incoming sum
+    First block: weight = 1. Each equation is incoming sum + activation × weight.
+        Column 0: row A, activation = 1                                                 Column 1: row B, activation = 2
+
+         PE 0                                                              Weight = 1   PE 0
+         0 + (1 × 1) = 1                                                                0 + (2 × 1) = 2
+                                                 Sum = 1                                                 Sum = 2
+
+         PE 1                                                              Weight = 1   PE 1
+         1 + (1 × 1) = 2                                                                2 + (2 × 1) = 4
+
+  Follow the orange arrows: the partial sum moves to the next PE; it grows by one product.
+INT8 teaching example; effective scales = 1; stages are not clock cycles                                                  16
+CONTINUOUS EXAMPLE · 3 / 11
+
+
+
+3. Continue through all eight PEs in one group
+    Still the first block: every weight is 1.
+     PE stage                                  Column 0: row A             Column 1: row B
+           PE 0                                            0+1=1               0+2=2
+           PE 1                                            1+1=2               2+2=4
+           PE 2                                            2+1=3               4+2=6
+           PE 3                                            3+1=4               6+2=8
+           PE 4                                            4+1=5              8 + 2 = 10
+           PE 5                                            5+1=6              10 + 2 = 12
+           PE 6                                            6+1=7              12 + 2 = 14
+           PE 7                                            7+1=8              14 + 2 = 16
+
+
+  One group produces 8 for row A and 16 for row B. These are group sums, not final outputs.
+INT8 teaching example; effective scales = 1; stages are not clock cycles                      17
+CONTINUOUS EXAMPLE · 4 / 11
+
+
+
+4. Combine eight groups to finish the first block
+    The 64 input positions are divided into 8 groups of 8 positions.
+
+     Group 0                               Group 1                         Group 2     Group 3
+                                                                                                   Column ends
+     Row A: 8                              Row A: 8                        Row A: 8    Row A: 8
+     Row B: 16                             Row B: 16                       Row B: 16   Row B: 16   Row A
+                                                                                                   8 × 8 = 64
+     Group 4                               Group 5                         Group 6     Group 7
+     Row A: 8                              Row A: 8                        Row A: 8    Row A: 8    Row B
+     Row B: 16                             Row B: 16                       Row B: 16   Row B: 16   8 × 16 = 128
+
+                       8 groups × 8 PEs per group × 2 columns = all 128 PEs.
+
+  First-block contributions: row A = 64; row B = 128. The second block is still to come.
+INT8 teaching example; effective scales = 1; stages are not clock cycles                                          18
+CONTINUOUS EXAMPLE · 5 / 11
+
+
+
+5. Process the second block: now each weight is 2
+    ACT values stay the same: row A uses 1; row B uses 2. Only the weights change.
+                                     Row A                                              Row B
+         One PE product                                                    One PE product
+         1×2=2                                                             2×2=4
+
+         One group: 8 products                                             One group: 8 products
+         8 × 2 = 16                                                        8 × 4 = 32
+
+         One column: 8 groups                                              One column: 8 groups
+         8 × 16 = 128                                                      8 × 32 = 256
+
+  Second-block contributions: row A = 128; row B = 256. Add them to the saved first-block totals.
+INT8 teaching example; effective scales = 1; stages are not clock cycles                            19
+CONTINUOUS EXAMPLE · 6 / 11
+
+
+
+6. Keep a running total in each column-end register
+    Read left → right: these are snapshots of the same two registers at different times.
+
+                                        Before block 1                            After block 1          After block 2
+                                                                           +64                    +128
+
+    Row A                                              0                              64                    192
+                                                                           +128                   +256
+
+    Row B                                              0                             128                    384
+
+          After the last block: outputs 192 and 384 → FP32 epilogue → TMEM.
+  Output-stationary here means the running total stays in the column-end register across blocks.
+INT8 teaching example; effective scales = 1; stages are not clock cycles                                                 20
+CONTINUOUS EXAMPLE · 7 / 11
+
+
+
+7. Start the next output with a new weight row
+
+     Weight row 1: all 128 weights are 1
+     Reuse the same ACT rows. Reset the running totals for these new outputs.
+
+                                                    Reset                         + first block          + second block
+                                                                           +64                    +64
+
+     Row A                                              0                             64                     128
+                                                                           +128                   +128
+
+     Row B                                              0                            128                     256
+
+  First weight row gave 192 / 384; second weight row gives 128 / 256. Four outputs are now ready.
+INT8 teaching example; effective scales = 1; stages are not clock cycles                                                  21
+CONTINUOUS EXAMPLE · 8 / 11
+
+
+
+8. Place the four completed results in TMEM
+    Each input row has two outputs: one from each weight row.
+                       Output 0                              Output 1
+                     (weight row 0)                        (weight row 1)     Bank 0: word 0 holds 192
+
+   Row A                      192                                   128       Bank 1: word 1 holds 128
+                          TMEM word 0                           TMEM word 1
+
+
+                                                                              Bank 2: word 2 holds 384
+   Row B                      384                                   256
+                          TMEM word 2                           TMEM word 3
+                                                                              Bank 3: word 3 holds 256
+
+                 Matrix columns = outputs; physical PE columns process input rows A and B.
+  A word address names the stored value. Consecutive words 0, 1, 2, 3 use banks 0, 1, 2, 3.
+INT8 teaching example; effective scales = 1; stages are not clock cycles                                 22
+CONTINUOUS EXAMPLE · 9 / 11
+
+
+
+9. Read one result and one bias into each VPU lane
+    We now add biases [1, 2, 3, 4] to the four matrix results.
+
+     TMEM bank 0                                        TMEM bank 1         TMEM bank 2         TMEM bank 3
+     Word 0: 192                                        Word 1: 128         Word 2: 384         Word 3: 256
+     Bias word 16: 1                                    Bias word 17: 2     Bias word 18: 3     Bias word 19: 4
+
+
+
+
+     VPU lane 0                                         VPU lane 1          VPU lane 2          VPU lane 3
+     Inputs: 192 and 1                                  Inputs: 128 and 2   Inputs: 384 and 3   Inputs: 256 and 4
+
+
+
+  Each lane gets its own pair of operands. The matrix values and the bias values are separate reads.
+INT8 teaching example; effective scales = 1; stages are not clock cycles                                          23
+CONTINUOUS EXAMPLE · 10 / 11
+
+
+
+10. All four VPU lanes perform the same ADD
+    Each lane adds its two inputs; no value is added to another lane’s value.
+
+     VPU lane 0                                         VPU lane 1         VPU lane 2   VPU lane 3
+     192 + 1                                            128 + 2            384 + 3      256 + 4
+
+
+     Result                                             Result             Result       Result
+
+     193                                                130                387          260
+
+  One vector operation gives four independent results: 193, 130, 387 and 260.
+INT8 teaching example; effective scales = 1; stages are not clock cycles                             24
+CONTINUOUS EXAMPLE · 11 / 11
+
+
+
+11. Write the VPU results back to TMEM
+    Use a new output location: words 32, 33, 34 and 35.
+
+     VPU lane 0                                         VPU lane 1         VPU lane 2      VPU lane 3
+     193                                                130                387             260
+
+
+     TMEM bank 0                                        TMEM bank 1        TMEM bank 2     TMEM bank 3
+     Word 32 = 193                                      Word 33 = 130      Word 34 = 387   Word 35 = 260
+
+
+
+  Read matrix words 0–3 + bias words 16–19 → ADD in four lanes → write output words 32–35.
+INT8 teaching example; effective scales = 1; stages are not clock cycles                                   25
+REUSE MODES
+
+
+
+Prefill reuses rows; decode uses INT4 column pairing
+
+    Prefill: multiple prompt rows                              Decode: one token
+    One streamed weight row serves                             INT4 PAIR splits K work across both
+    several activation rows.                                   columns.
+        ACT row 0                        Group 0: rows 0 / 1
+                                                                 Column 0             Column 1
+        ACT row 1                        Same two PE columns
+                                                                 Low K block          High K block
+        ACT row 2
+                                         Group 1: rows 2 / 3
+        ACT row 3                        Same two PE columns
+                                                                        PAIR merge → one token result
+
+
+
+
+  FIFO replay reuses weights across prompt rows; INT4 decode PAIR uses both columns for one row.
+Source: MXU replay / PAIR rules; current ACT_ROWS=6 [S4]                                                26
+STREAM ENGINE
+
+
+
+Fused DeltaNet joins the DMA stream and shared VPU
+
+    DMA state stream                                        Shared VPU                  DMA gather / writeback
+    DDR → 4 FP32 words                                      Dot / correction /          Updated state → DDR
+                                                            update                      Readout → TMEM
+
+
+
+
+     Dot A                                            Delta                      Update                Dot Q
+     S×k                                              β(v − gSk)                 gS + delta × kᵀ       Snew × q
+
+
+     Greedy decode: VPU ARGMAX → RLD / LOOP → DDR embedding fetch → next token
+
+  Fusion removes intermediate TMEM steps; state traffic and arithmetic still take time.
+Source: otpu_dma.sv, otpu_vpu.sv and otpu_se_tail.sv [S4]                                                         27
+DSP ACCOUNTING
+
+
+
+252 DSPs: 128 PEs plus supporting arithmetic
+   PE array                                                                        128
+                                                                                          252
+   MXU column ends                                                                 18     DSP total
+
+   MXU epilogue / address                                                          8
+   VPU / stream engine                                                             46       70%
+   Quantizer                                                                       40      of 360
+   Sequencer                                                                       7
+   DMA address math                                                                2
+   RLD / register math                                                             3
+
+     VPU = 4 lanes × 10 DSPs + 6 shared scalar DSPs; FP32 adders use LUT logic.
+
+  One DSP per PE. VPU, quantization, column ends and control account for the other 124.
+Exact DSP48E2 cell count from latest routed checkpoint; 252 / 360 = 70% [S5]                          28
+PERFORMANCE LIMITS
+
+
+
+Idealized ceilings: define the assumptions first
+
+   Reference ceiling                                                  Prefill              Decode
+
+      MXU projections only                                            51.0                 25.4
+
+      HP read interfaces, today’s traffic                             112.5                18.6
+
+      Optimistic combined upper bound                                 ≤ 51.0               ≤ 18.6
+      Prefill applies the vocabulary head once; decode applies it at every step.
+      Bounds omit VPU / quantizer work, pipelines, writes, host overhead and DDR losses.
+
+  Use the bounds as reference ceilings: ~51 prefill and ~18.6 decode tokens/s.
+Analytical upper bounds; not measured end-to-end rates [S2, S4, S6]                                 29
+BOARD BENCHMARK
+
+
+
+Latest achieved: 27.23 prefill and 11.73 decode tokens/s
+
+   Prefill
+      Optimistic bound                                                                                               51.04
+      FPGA execution                                                                            27.23
+      Wall clock                                                                               25.75
+
+
+   Decode
+      Optimistic bound                                                                 18.59
+      FPGA execution                                                           11.73
+      Wall clock                                                           10.91
+                                                                                                        Same horizontal scale
+
+
+  Full 128 + 16 request: 6.44 s wall time. Model loading excluded; all three runs bit-exact.
+Three-run medians, 5 Nov 2026; 128 prefill + 16 additional decode steps [S6]                                                    30
+CLOSING
+
+
+
+The verified design, in one view
+
+    128                                                4                2                      200
+    DSP-based PEs                                      FP32 VPU lanes   Independent HP paths   Core clock, MHz
+
+
+
+
+     MXU dataflow                                                       Verified implementation
+     ACT stationary in SRAM.                                            87.81% LUT • 87.73% BRAM
+     Weights stream; column ends                                        70% DSP • timing met at 200 MHz
+     accumulate.
+
+
+      Cache policy is improved. Finite pipelines, scheduling, bank access and shared DDR still matter.
+
+
+
+  The model, the memory system and the execution units must be considered together.
+Source: final implementation and board logs [S5, S6]                                                             31
+REFERENCES
+
+
+
+Sources and reproducibility
+   [S1] Gated DeltaNet paper
+   Yang, Kautz & Hatamizadeh. ICLR 2025. Fig. 1 right panel, cropped. CC BY 4.0.
+
+   [S2] Qwen configuration
+   Official model dimensions, layer schedule and vocabulary.
+
+   [S3] Qwen model card
+   Selected non-thinking task scores; retrieved 9 November 2026.
+
+   [S4] RTL and original diagrams
+   rtl/top, rtl/mem, rtl/mxu, rtl/vpu; docs/img/zu3eg_current/
+
+   [S5] Physical resource accounting
+   assets/dsp_cells.txt; latest hardware/utilization.rpt and timing.rpt
+
+   [S6] Board benchmark
+   build/zu3eg/address_cache_20261105/repeat_summary.json and run*/result.json
+
+
+   Illustrative examples use unity effective scales and omit cycle-accurate latency.
+
+Primary sources + local verification artifacts                                         32
+

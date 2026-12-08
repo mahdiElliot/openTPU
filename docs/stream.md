@@ -148,6 +148,14 @@ tail (section 7, risks).
 
 ### 4.3 The tail's modes (`ss_cfg_t`, the hardware subset)
 
+The four-lane ZU3EG variant (`mys-zu3eg:d64-m2-r6-cl2-fused`) supports
+rows 1..128 and columns 64 or 128. Segments contain four FP32 words; 64-column
+rows are padded to 128 for the shared reduction tree. Its tree latency is 46
+cycles, state delay is 137 enabled cycles, and delay RAM has 256 entries.
+Eight-lane limits below remain unchanged. Both variants preserve the VOP sequence's
+FP32 rounding. The compiler rejects larger four-lane DSTEP shapes and falls back
+to VOPs for `state_step` descriptors outside that subset.
+
 | field | values | datapath |
 |---|---|---|
 | `ns` | segments per row: cols/8, cols ∈ {64, 128, 192, 256} | |

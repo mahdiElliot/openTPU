@@ -52,6 +52,8 @@ def main():
                         help='2: independent HP0/HP1 (default); 1: legacy HP0; HP2/HP3 disabled')
     parser.add_argument('--stripe-weights', action=argparse.BooleanOptionalAction, default=True,
                         help='fetch successive weight bursts through HP0 and HP1 concurrently')
+    parser.add_argument('--adaptive-weights', action=argparse.BooleanOptionalAction, default=False,
+                        help='balance whole weight bursts using pending reads and scale-fill work')
     parser.add_argument('--prepare-only', action='store_true', help='write build parameters without starting Vivado')
     parser.add_argument('--memory-stats', action='store_true', help='add per-run memory demand-stall counters')
     parser.add_argument('--scheduler-pipeline', action='store_true',
@@ -72,6 +74,8 @@ def main():
     parser.add_argument('--synth-directive', default='AreaOptimized_high',
                         choices=('default', 'AreaOptimized_high', 'AreaOptimized_medium'),
                         help='area mapping without changing instruction timing')
+    parser.add_argument('--postroute-opt', action='store_true',
+                        help='apply AggressiveExplore physical optimization and Explore routing after implementation')
     parser.add_argument('--read-depth', type=int, choices=(8, 16, 32), default=8)
     parser.add_argument('--scale-cache-lines', type=int, choices=(1, 2, 4, 8, 16, 32), default=1,
                         help='adjacent 32-byte scale lines per cache fill')
@@ -88,8 +92,12 @@ def main():
     target = T.load(options.target)
     cfg = T.config(target)
     striped = options.stripe_weights and options.hp_ports == 2
-    if cfg.S != 1 or cfg.D not in (32, 64, 128) or cfg.DSTEP or cfg.STREAM:
-        parser.error('this shell supports S=1, D=32/64/128, DSTEP=STREAM=false')
+    if options.adaptive_weights and not striped:
+        parser.error('adaptive weights require striped reads through HP0 and HP1')
+    if cfg.S != 1 or cfg.D not in (32, 64, 128):
+        parser.error('this shell supports S=1, D=32/64/128')
+    if (cfg.DSTEP or cfg.STREAM) and (cfg.LANES not in (4, 8) or cfg.DSTEP != cfg.STREAM):
+        parser.error('fused DeltaNet requires LANES=4/8 and DSTEP=STREAM=true')
     if cfg.SEQ_WC and target.uarch['WIN'] > 16:
         parser.error('compiler wait entries support a scheduler window of at most 16')
     if cfg.DRAM_BYTES != 1 << 31 or target.tech.get('part') != 'xczu3eg-sfvc784-1-i':
@@ -116,8 +124,10 @@ def main():
         'RPB', 'WPB', 'TMEM_NSB', 'TMEM_SBP', 'TMEM_SBH', 'TMEM_RPL', 'TMEM_TDP',
         'TMEM_GST', 'TMEM_PMP', 'TMEM_PRK', 'TMEM_SDM') if k in T.rtl_params(target)}
     parameters.update(AXI_DATA_WIDTH=options.axi_data_width, CORE_KHZ=round(options.core_mhz * 1000), ARCH_HASH=T.arch_hash(cfg))
+    parameters['HAS_DSTEP'] = int(cfg.DSTEP)
     parameters['HP_PORTS'] = options.hp_ports
     parameters['STRIPE_WEIGHTS'] = int(striped)
+    parameters['ADAPTIVE_WEIGHTS'] = int(options.adaptive_weights)
     parameters['MEMORY_STATS'] = int(options.memory_stats)
     parameters['SEQ_FP_PIPE'] = int(options.scheduler_pipeline)
     parameters['SEQ_WC'] = int(cfg.SEQ_WC)
@@ -134,6 +144,7 @@ def main():
         f'set core_mhz {options.core_mhz}\nset mem_mhz {mem_mhz}\nset axi_data_width {options.axi_data_width}\nset hp_ports {options.hp_ports}\n' +
         f'set separate_mmcm {int(options.separate_mmcm)}\nset implementation_strategy {{{options.strategy}}}\n' +
         f'set synthesis_directive {{{options.synth_directive}}}\n' +
+        f'set postroute_opt {int(options.postroute_opt)}\n' +
         'set accelerator_parameters {' + ' '.join(
             f'CONFIG.{k} {int(v)}' for k, v in parameters.items()) + '}\n')
     metadata = target.to_dict() | {
@@ -144,17 +155,22 @@ def main():
         'separate_mmcm': options.separate_mmcm,
         'implementation_strategy': options.strategy,
         'synthesis_directive': options.synth_directive,
+        'postroute_opt': options.postroute_opt,
         'synthesis_directive_scope': 'accelerator and top; vendor IP uses its defaults',
         'ps_pl0_input_mhz': 100, 'input_jitter_ns': 0.100, 'control_base': '0x80000000',
         'ddr_base': '0x10000000', 'ps_boot': 'preserve existing initialized PS DDR; PL-only programming',
         'memory_bridge': f'queued {options.axi_data_width}-bit bridge, 128-bit HP ports {[0, 1][:options.hp_ports]}, up to {options.read_depth} reads outstanding per weight port, up to {options.read_chunks} chunks per read burst, independent writes, {32*options.scale_cache_lines}-byte scale cache',
         'stripe_weights': striped,
+        'adaptive_weights': options.adaptive_weights,
+        'weight_burst_routing': 'pending read work' if options.adaptive_weights else 'fixed address stripes',
         'weight_read_ports': [0, 1] if striped else [0],
         'weight_stripe_bytes': cfg.D*options.read_chunks if striped else None,
         'weight_response_slots_per_port': max(2,options.read_depth*options.read_chunks) if striped else 0,
         'read_depth': options.read_depth, 'read_chunks': options.read_chunks,
         'hp_ports': [0, 1][:options.hp_ports],
         'scale_cache_lines': options.scale_cache_lines,
+        'scale_cache_coherence': 'address-aware including queued writes and BRESP',
+        'cache_counter_version': 1 if options.memory_stats else None,
         'write_depth': options.write_depth,
         'bridge_axi_bits': options.axi_data_width, 'hp_axi_bits': 128,
         'axi_interface_limits': interface_limits,

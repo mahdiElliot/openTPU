@@ -504,3 +504,11 @@ def test_stream_rtl_bit_exact(have_verilator, uarch, seed):
     assert len(bad) == 0, f"{len(bad)} TMEM words differ, first at {bad[:8]}"
     bad = np.nonzero(drams[0] != m.slices[0].dram)[0]
     assert len(bad) == 0, f"{len(bad)} DRAM bytes differ, first at {bad[:8]}"
+
+
+def test_four_lane_stream_hardware_limits():
+    assert I.stream_hw_cfg(I.gdn_desc(128, 128), lanes=4)['ns'] == 32
+    assert I.stream_hw_cfg(I.gdn_desc(128, 64), lanes=4)['ns'] == 16
+    assert I.stream_hw_cfg(I.gdn_desc(129, 128), lanes=4) is None
+    assert I.stream_hw_cfg(I.gdn_desc(128, 192), lanes=4) is None
+    assert I.stream_hw_cfg(I.gdn_desc(256, 256), lanes=8)['ns'] == 32

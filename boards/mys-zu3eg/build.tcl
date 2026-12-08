@@ -8,6 +8,7 @@ if {![info exists separate_mmcm]} {set separate_mmcm 0}
 if {![info exists implementation_strategy]} {set implementation_strategy default}
 if {![info exists hp_ports]} {set hp_ports 1}
 if {![info exists synthesis_directive]} {set synthesis_directive default}
+if {![info exists postroute_opt]} {set postroute_opt 0}
 set_param general.maxThreads 4
 create_project -force opentpu_zu3eg [file join $out project] -part xczu3eg-sfvc784-1-i
 set_property verilog_define {SYNTHESIS} [current_fileset]
@@ -151,6 +152,14 @@ launch_runs impl_1 -to_step write_bitstream -jobs 2
 wait_on_run impl_1
 if {[get_property PROGRESS [get_runs impl_1]] != "100%"} {error "Implementation failed"}
 open_run impl_1
+if {$postroute_opt} {
+  phys_opt_design -directive AggressiveExplore
+  route_design -directive Explore
+  set impl_dir [get_property DIRECTORY [get_runs impl_1]]
+  write_checkpoint -force [file join $impl_dir system_wrapper_routed.dcp]
+  # Export uses the implementation run's bitstream; keep it in sync with the reports.
+  write_bitstream -force [file join $impl_dir system_wrapper.bit]
+}
 report_timing_summary -delay_type min_max -report_unconstrained -file [file join $out timing.rpt]
 report_utilization -file [file join $out utilization.rpt]
 report_drc -file [file join $out drc.rpt]

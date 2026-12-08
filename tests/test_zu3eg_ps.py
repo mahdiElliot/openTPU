@@ -26,6 +26,7 @@ def _run_bridge(depth, read_depth=8, width=256, read_chunks=1, cache_lines=1, wr
         result = rtlsim.run_sim([str(exe)], timeout=30)
         assert result.returncode == 0, result.stdout + result.stderr
         assert 'PS_DRAM_PROTOCOL_PASS' in result.stdout
+        assert 'ADDRESS_AWARE_CACHE_PASS' in result.stdout
         match = re.search(r'PS_DRAM_PIPELINE depth=(\d+) cycles=(\d+) max_reads=(\d+)', result.stdout)
         assert match, result.stdout
         bursts = re.search(r'chunks=(\d+) bursts=(\d+)', result.stdout)
@@ -125,7 +126,7 @@ def test_ps_board_kernel_matches_isa(tmp_path, target, fmt, combined, fp_pipe, h
 
 def _compare_ps_core(tmp_path, target, cfg, programs, images, combined, fp_pipe, program_at=None,
                      hp_ports=1, compact_vpu=False, compact_stages=3,
-                     area_buffers=False, narrow_pc=False, cache_lines=1):
+                     area_buffers=False, narrow_pc=False, cache_lines=1, adaptive_weights=False):
     import numpy as np
     from opentpu import isa as I, target as T
     from opentpu.isasim import Machine
@@ -147,6 +148,7 @@ def _compare_ps_core(tmp_path, target, cfg, programs, images, combined, fp_pipe,
     try:
         rtlsim.VFLAGS[rtlsim.VFLAGS.index('-j') + 1] = '2'
         parameters = {k: getattr(cfg, k) for k in ('D', 'MCOLS', 'ACT_BLOCKS', 'ACT_ROWS')}
+        parameters['HAS_DSTEP'] = int(cfg.DSTEP)
         parameters['MXU_E'] = T.load(target).uarch['MXU_E']
         parameters['TMEM_NSB'] = T.load(target).uarch['TMEM_NSB']
         parameters['TMEM_SBH'] = T.load(target).uarch['TMEM_SBH']
@@ -161,6 +163,7 @@ def _compare_ps_core(tmp_path, target, cfg, programs, images, combined, fp_pipe,
         parameters['VPU_COL_BRAM'] = int(area_buffers)
         parameters['SEQ_NARROW_PC'] = int(narrow_pc)
         parameters['A_CACHE_LINES'] = cache_lines
+        parameters['ADAPTIVE_WEIGHTS'] = int(adaptive_weights)
         parameters['WORDS'] = cfg.DRAM_BYTES // 4
         if combined:
             parameters.update(READ_DEPTH=16, READ_CHUNKS=4)
@@ -171,6 +174,7 @@ def _compare_ps_core(tmp_path, target, cfg, programs, images, combined, fp_pipe,
                                 f'+program_n={len(programs[0])}'], timeout=60)
         assert result.returncode == 0, result.stdout + result.stderr
         assert 'PS_CORE_PASS' in result.stdout
+        assert 'CACHE_STATS_PASS' in result.stdout
         stats = re.search(r'PS_CORE_PASS cycles=(\d+) max_reads=(\d+)', result.stdout)
         assert stats and int(stats[2]) > 1, result.stdout
         print(f'PS core {target} FP_PIPE={fp_pipe}: {stats[1]} cycles, {stats[2]} reads outstanding')
@@ -216,7 +220,8 @@ def test_ps_multi_port_kernel_matches_isa(tmp_path, hp_ports, fmt):
 
 
 @pytest.mark.parametrize('fmt', ['int4', 'int8'])
-def test_ps_one_kib_cache_decode_kernel_matches_isa(tmp_path, fmt):
+@pytest.mark.parametrize('adaptive', [False, True])
+def test_ps_one_kib_cache_decode_kernel_matches_isa(tmp_path, fmt, adaptive):
     from dataclasses import replace
     import numpy as np
     from opentpu import target as T
@@ -231,7 +236,8 @@ def test_ps_one_kib_cache_decode_kernel_matches_isa(tmp_path, fmt):
             value.fmt = fmt
     compiled, images = compile_kernel(mlp, cfg, **arguments)
     _compare_ps_core(tmp_path, target, cfg, compiled.programs, images, True, True,
-                     hp_ports=2, area_buffers=True, narrow_pc=True, cache_lines=32)
+                     hp_ports=2, area_buffers=True, narrow_pc=True, cache_lines=32,
+                     adaptive_weights=adaptive)
 
 
 @pytest.mark.parametrize('hp_ports', [2])
@@ -251,7 +257,10 @@ def test_ps_multi_port_dependencies_match_isa(tmp_path, hp_ports):
     (64, 128, 16, 8, True, 32),
     (64, 256, 16, 8, False, 32),
 ])
-def test_ps_multi_port_protocol(tmp_path, hp_ports, dimension, width, reads, chunks, striped, cache_lines):
+@pytest.mark.parametrize('adaptive', [False, True])
+def test_ps_multi_port_protocol(tmp_path, hp_ports, dimension, width, reads, chunks, striped, cache_lines, adaptive):
+    if adaptive and not striped:
+        pytest.skip('adaptive routing requires both striped weight paths')
     sources = [rtlsim.RTL/'boards/mys-zu3eg/otpu_ps_dram.sv',
                rtlsim.RTL/'boards/mys-zu3eg/otpu_ps_dram_multi.sv',
                rtlsim.RTL/'tech/generic/otpu_tech_ram.sv',
@@ -261,13 +270,37 @@ def test_ps_multi_port_protocol(tmp_path, hp_ports, dimension, width, reads, chu
         rtlsim.VFLAGS[rtlsim.VFLAGS.index('-j') + 1] = '2'
         parameters = {'HP_PORTS': hp_ports, 'D': dimension, 'AXI_DATA_WIDTH': width,
                       'READ_DEPTH': reads, 'READ_CHUNKS': chunks,
-                      'A_CACHE_LINES': cache_lines, 'STRIPE_WEIGHTS': int(striped)}
+                      'A_CACHE_LINES': cache_lines, 'STRIPE_WEIGHTS': int(striped),
+                      'ADAPTIVE_WEIGHTS': int(adaptive)}
         exe = rtlsim.build('tb_ps_multi', sources, parameters)
         result = rtlsim.run_sim([str(exe)], timeout=45)
         assert result.returncode == 0, result.stdout + result.stderr
         assert 'PS_DRAM_PROTOCOL_PASS' in result.stdout
+        assert 'ADDRESS_AWARE_CACHE_PASS' in result.stdout
         assert 'INDEPENDENT_METADATA_PASS' in result.stdout
         if striped:
             assert 'STRIPED_WEIGHTS_CONCURRENT_ORDERED_PASS' in result.stdout
+        if adaptive:
+            assert 'ADAPTIVE_WEIGHT_BALANCE_PASS' in result.stdout
     finally:
         rtlsim.VFLAGS[:] = flags
+
+
+@pytest.mark.parametrize('seed', [0, 1])
+def test_ps_four_lane_fused_deltanet(tmp_path, seed):
+    from dataclasses import replace
+    import numpy as np
+    from opentpu import target as T
+    from test_stream_rtl import _stream_rtl_program, _special, DPROGS, GATES
+
+    target = 'mys-zu3eg:d64-m2-r6-cl2-fused'
+    cfg = replace(T.config(target), DRAM_BYTES=1 << 20)
+    rng = np.random.default_rng(1700 + seed)
+    programs = [_stream_rtl_program(rng, n_steps=18,
+                combos=[(d, g) for d in DPROGS for g in GATES], max_dim=128)]
+    image = np.zeros(1 << 20, np.uint8)
+    image[:16384] = _special(rng, 4096).view(np.uint8)
+    image[0x10000:0x50000] = np.asarray(.3 * rng.standard_normal(65536), np.float32).view(np.uint8)
+    _compare_ps_core(tmp_path, target, cfg, programs, [image], True, True,
+                     hp_ports=2, area_buffers=True, narrow_pc=True,
+                     cache_lines=32, adaptive_weights=True)
