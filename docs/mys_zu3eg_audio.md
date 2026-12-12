@@ -1,11 +1,14 @@
 # LFM2.5-Audio-1.5B Q4 on the MYIR ZU3EG
 
-The optimized deployment executes the complete language decoder and depthformer
-on the FPGA. Speech-encoder and audio-detokenizer learned projections also use
-the FPGA; their remaining operations run on the host. The qualified 200-MHz
-`address_cache_20261105/hardware` bitstream is unchanged. The A53 Ethernet monitor
-has been updated for combined input/program/run/output transactions and larger
-TCP queues.
+The desktop UI uses an onboard inference service. It sends PCM recordings and
+UTF-8 text to Arm and receives reply text and spectral audio features. Arm owns
+the model state, tokenization, generation loop and input audio transforms.
+Neural kernels execute on the existing 200 MHz openTPU PL image. The PC converts
+the spectral output to PCM through streaming inverse STFT.
+
+`tools.zu3eg.audio` retains the earlier PC-driven implementation for numerical
+comparisons. The measurements recorded under that implementation describe
+the earlier deployment.
 
 The downloaded assets are read from `../PARS/build/lfm25_audio_1_5b_q4/`.
 PARS files are unchanged. Generated C, native images and validation artifacts live
@@ -27,7 +30,8 @@ Replace `--audio` with your PCM WAV. The optional text is appended to the spoken
 question. Text input without a WAV works via `--prompt`. The launcher uses the
 `torch-specific` conda interpreter; `AUDIO_PYTHON` can override its path.
 
-Native execution is the default. `--generic-decoder` and `--generic-depth` select
+The following comparison options apply to `python -m tools.zu3eg.audio`.
+`--generic-decoder` and `--generic-depth` select
 the C graph with FPGA projection callbacks for diagnosis. `--baseline` selects
 the original matrix/graph schedule. `--cpu-reference` explicitly selects the CPU
 validation library; it is never an automatic fallback.
@@ -36,7 +40,7 @@ The native language vocabulary head defaults to INT8. Try the INT4 head on
 the same hardware with this command.
 
 ```bash
-./tools/zu3eg/audio.sh --native-head-format int4 --prompt 'What is an FPGA?'
+python -m tools.zu3eg.audio --native-head-format int4 --prompt 'What is an FPGA?'
 ```
 
 The INT4 head has a separate prepared model cache. The JSON report records
@@ -74,7 +78,9 @@ From the repository root, start the Python desktop app with:
 
 The launcher uses `torch-specific`, including its installed PySide6, and connects
 to the FPGA at `192.168.200.2:8020`. It checks the wired route and the accelerator
-before opening the window. On this workstation, it adds `192.168.200.1/24` to
+before opening the window. The session verifies the Arm firmware identity,
+loads the prepared board image into DDR when needed, and registers it with
+the service. On this workstation, it adds `192.168.200.1/24` to
 the active `enp45s0` connection when needed. If the port has no active profile,
 it creates a temporary direct connection with no default route.
 `OPENTPU_VOICE_IFACE` selects a different wired port.
@@ -93,11 +99,7 @@ The reply text appears token by token as the model generates it. The default
 **LFM voice, early phrases** collects eight seconds of ready audio, or the
 whole reply if it ends sooner. It plays complete phrases at normal speed as
 more of the reply generates. **LFM voice, continuous** plays the complete
-reply as one uninterrupted clip at normal speed. Its saved report can include
-word timings from the local Whisper base checkpoint under
-`~/.cache/whisper/base.pt` or from the waveform.
-**Local voice, two words** uses FFmpeg's Flite voice to read the generated text
-in pairs.
+reply as one uninterrupted clip at normal speed.
 **Choose WAV** and typed messages are also supported. Optional typed instructions
 accompany the voice message. Use **Stop playback** to silence the speaker,
 or **Stop reply** to cancel at the next FPGA operation boundary.
@@ -260,14 +262,53 @@ and `optimized_speech_repeat2.json` in that directory.
 
 ## Execution placement and precision
 
-| Component | FPGA | Host |
+| Component | PL | Arm PS |
 | --- | --- | --- |
-| Speech encoder / adapter | Q4 linear and pointwise projections | Convolutions, normalization, relative attention, elementwise operations |
-| Text / audio embedding | — | Packed lookup, feature insertion, summation |
+| Speech encoder / adapter | Learned projections, convolutions, normalization, attention products, softmax and supported vector operations | Tensor layout, masks, casts and the graph's Erf operation |
+| Text / audio embedding | — | Packed lookup, dequantization, feature insertion and summation |
 | LFM2 decoder | Projections, MLP, RMSNorm, RoPE, attention, convolution/state updates and INT8 or INT4 vocabulary head | Input preparation and sampling/control |
 | Depthformer | Depth projection, all six transformer layers, selected INT8 codebook head | Codebook lookup, sampling/control |
-| Audio detokenizer | Q4 projections and output head, valid rows only | Convolutions, causal local attention, elementwise operations |
-| Audio frontend / output | — | Resampling, mel spectrogram, inverse STFT, WAV I/O |
+| Audio detokenizer | Q4 projections, RMSNorm, short convolutions, attention products and softmax, RoPE, SwiGLU, embedding averaging and biases | Embedding lookup and history addressing |
+| Audio frontend | — | Resampling and mel spectrogram |
+
+The PC reconstructs the waveform, converts PCM, finds phrase boundaries, captures
+and plays audio, displays text, and saves files. The output path uses batched
+SciPy inverse FFTs and a native overlap-add loop, with cached Hann windows and
+normalization tables. Each spectral frame is processed once. The final
+half-window is flushed before the reply is marked complete.
+The onboard client imports no neural model runtime. Image creation and PL program compilation
+are deployment preparation on the PC. During a reply, the network carries raw
+media, spectral features, text, status and cancellation.
+
+Prepare the larger C profile and board image with these commands.
+
+```bash
+.venv/bin/python -u -m tools.zu3eg.build_audio \
+  --out build/zu3eg/lfm25_audio_20261208/voice_40s \
+  --codec-frames 500 --cache-capacity 1280
+/home/mahdi/miniconda3/envs/torch-specific/bin/python -u \
+  -m tools.zu3eg.board_audio_build
+```
+
+The board image, deployment manifest and standalone A53 ELF are in
+`build/zu3eg/lfm_board/`. The builder uses the existing standalone lwIP BSP.
+`--firmware-only` rebuilds the Arm service and its supplementary PL programs
+from an existing board image. The loader checks the firmware identity before
+reusing a model in DDR. Reproduction records belong with that deployment.
+
+For a terminal request through the same service, use this command.
+
+```bash
+/home/mahdi/miniconda3/envs/torch-specific/bin/python -u \
+  -m tools.zu3eg.board_audio --prompt 'Say hello briefly.'
+```
+
+The generated encoder's original floating-point convolutions use native INT8
+MXU weights or FP32 VPU depthwise products. Its attention activation products
+use FP32 VPU reductions. The checkpoint's packed Q4 learned matrices retain
+the existing native conversion. Arm handles operations that the current
+compiler and ISA do not lower, including byte BPE, integer tensor indexing,
+random sampling, Erf and audio transforms.
 
 Language and depthformer images are generated directly from the official native
 checkpoint into openTPU INT4 layer weights. The vocabulary and codebook heads

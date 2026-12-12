@@ -26,9 +26,10 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFileDialog,
 
 from .audio_synthesis import SAMPLE_RATE
 from .build_audio import DEFAULT_SOURCE, DEFAULT_VOICE_OUT
-from .voice_audio import pcm_mono, save_recording, wav_duration
+from .voice_audio import pcm_mono, save_raw_recording, wav_duration
 from .voice_playback import ReplyPlayback
-from .voice_session import ReplyCancelled, VOICE_REPLY_STEPS, VoiceSession
+from .voice_session import ReplyCancelled, VOICE_REPLY_STEPS
+from .board_audio import BoardVoiceSession as VoiceSession
 
 
 STYLE = '''
@@ -314,7 +315,6 @@ class VoiceWindow(QMainWindow):
         self.reply_voice = QComboBox()
         self.reply_voice.addItem('LFM voice, early phrases', 'phrases')
         self.reply_voice.addItem('LFM voice, continuous', 'lfm')
-        self.reply_voice.addItem('Local voice, two words', 'two_words')
         self.reply_voice.setToolTip('Continuous plays the complete reply. Early phrases play as they are ready.')
         settings.addWidget(self.reply_voice)
         self.autoplay = QCheckBox('Play automatically')
@@ -333,7 +333,7 @@ class VoiceWindow(QMainWindow):
         settings.addWidget(self.reply_limit)
         controls.addLayout(settings)
         layout.addWidget(composer)
-        self.context = QLabel('Audio is saved locally · FPGA + host audio pipeline')
+        self.context = QLabel('Audio saved locally · board inference + PC waveform reconstruction')
         self.context.setObjectName('muted')
         layout.addWidget(self.context)
 
@@ -510,7 +510,7 @@ class VoiceWindow(QMainWindow):
                 stamp = datetime.now().strftime('%H%M%S_%f')
                 path = self.options.output_directory / 'recordings' / f'microphone_{stamp}.wav'
                 f = self.capture_format
-                save_recording(path, self.raw, self.capture_name, f.channelCount(),
+                save_raw_recording(path, self.raw, self.capture_name, f.channelCount(),
                                f.sampleRate(), self.maximum_recording)
                 self.attach(path)
                 self.send()
@@ -758,13 +758,6 @@ class VoiceWindow(QMainWindow):
 def launch(options):
     stamp = datetime.now().strftime('%Y%m%d_%H%M%S_%f')
     options.output_directory = options.output_directory or options.directory / 'voice_chats' / stamp
-    # Initialize the CPU audio libraries on the main thread before Qt opens its
-    # audio/FFmpeg backend. Loading torchaudio later in a QThread can abort inside
-    # its native-library initialization in the torch-specific environment.
-    import torch
-    import torchaudio
-    from transformers import AutoTokenizer
-    torch.set_num_threads(2)
     app = QApplication(sys.argv[:1])
     app.setFont(QFont('DejaVu Sans', 10))
     window = VoiceWindow(options)

@@ -48,6 +48,27 @@ def save_recording(path, data, sample_format, channels, rate, maximum_seconds=5.
     return len(values) / 16000
 
 
+def save_raw_recording(path, data, sample_format, channels, rate, maximum_seconds=5.):
+    """Save the microphone's PCM format for preprocessing by the board."""
+    if rate < 1:
+        raise ValueError('Invalid microphone sample rate')
+    values = pcm_mono(data, sample_format, channels)
+    count = min(len(values), int(rate * maximum_seconds))
+    if count < rate / 10:
+        raise ValueError('The recording was too short. Speak for at least a moment.')
+    if np.ptp(values[:count]) < .002:
+        raise ValueError('No audible input. Check the selected microphone and its input level.')
+    dtype = {'uint8': 'u1', 'int16': '<i2', 'int32': '<i4', 'float32': '<f4'}[sample_format]
+    samples = np.frombuffer(data, dtype=dtype, count=count * channels)
+    if channels > 1:
+        samples = samples.reshape(count, channels)
+    from scipy.io import wavfile
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    wavfile.write(path, rate, samples)
+    return count / rate
+
+
 def wav_duration(path):
     try:
         with wave.open(str(path), 'rb') as stream:

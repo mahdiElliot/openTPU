@@ -123,7 +123,7 @@ def test_voice_transcript_is_shown_on_user_message(window, tmp_path):
     assert window.assistant.text.text() == 'Listening…'
 
 
-@pytest.mark.parametrize(('mode', 'flag'), [('phrases', 'stream_audio'), ('two_words', 'two_word_voice')])
+@pytest.mark.parametrize(('mode', 'flag'), [('phrases', 'stream_audio')])
 def test_streaming_reply_text_follows_tokens_while_playing(ui, window, monkeypatch, mode, flag):
     module, _ = ui
     from tools.zu3eg import voice_playback

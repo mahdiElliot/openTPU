@@ -9,6 +9,9 @@
 #include "xil_printf.h"
 #include "xtime_l.h"
 #include "netif/xadapter.h"
+#ifdef OTPU_BOARD_AUDIO
+#include "audio_board.h"
+#endif
 
 #define CSR 0x80000000U
 #define MAX_TRANSFER (16U << 20)
@@ -114,8 +117,19 @@ static int begin_request(void) {
     operation = header[0]; address = header[1]; remaining = header[2];
     if (operation == 8) {
         reply[0] = 0x4f545055U; reply[1] = 2; reply[2] = 1;
+#ifdef OTPU_BOARD_AUDIO
+        reply[2] |= 2;
+#endif
         response(0, reply, 12); return 0;
     }
+#ifdef OTPU_BOARD_AUDIO
+    if (operation >= 20 && operation <= 27) {
+        void *data = NULL; uint32_t bytes = 0;
+        int error = board_audio_command(operation, address, remaining, &data, &bytes);
+        response(error, data, bytes);
+        return 0;
+    }
+#endif
     if (operation == 6) {
         if (address >= 0x70000000U || (address & 3) ||
             remaining < sizeof(execute_descriptor) || remaining > MAX_TRANSFER ||
@@ -163,6 +177,9 @@ static err_t received(void *unused, struct tcp_pcb *pcb, struct pbuf *p, err_t e
     (void)unused; (void)error;
     if (!p) {
         if (client == pcb) {
+#ifdef OTPU_BOARD_AUDIO
+            board_audio_disconnect();
+#endif
             if (run_phase) Xil_Out32(CSR + 8, 0);
             client = NULL; transmit_bytes = 0; run_phase = 0;
         }
@@ -247,6 +264,9 @@ static void disconnected(void *connection, err_t error) {
     (void)error;
     // A late error from an older PCB must not detach a newer connection.
     if (client == connection) {
+#ifdef OTPU_BOARD_AUDIO
+        board_audio_disconnect();
+#endif
         if (run_phase) Xil_Out32(CSR + 8, 0);
         client = NULL; transmit_bytes = 0; run_phase = 0;
     }
@@ -291,8 +311,18 @@ int transfer_data(void) {
         }
     }
     pump();
+#ifdef OTPU_BOARD_AUDIO
+    board_audio_tick();
+#endif
     return 0;
 }
+
+#ifdef OTPU_BOARD_AUDIO
+void board_network_poll(void) {
+    xemacif_input(echo_netif);
+    transfer_data();
+}
+#endif
 
 void print_app_header(void) {xil_printf("openTPU bare-metal transport: 192.168.200.2:8020\r\n");}
 

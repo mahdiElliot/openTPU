@@ -11,4 +11,4 @@ if [[ ! -x "$AUDIO_PYTHON" ]]; then
 fi
 export OMP_NUM_THREADS="${OMP_NUM_THREADS:-2}"
 export MKL_NUM_THREADS="${MKL_NUM_THREADS:-2}"
-exec "$AUDIO_PYTHON" -u -m tools.zu3eg.audio "$@"
+exec "$AUDIO_PYTHON" -u -m tools.zu3eg.board_audio "$@"
