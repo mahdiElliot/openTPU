@@ -1,6 +1,6 @@
 // Bare-metal TCP transport for the openTPU Engine. Little-endian protocol:
 // request {op, physical_address, length, reserved}; response {error, bytes}.
-// op 1 writes bytes, op 2 reads bytes, op 3 loads/runs a program (8 arguments).
+// op 1 writes, 2 reads, 3 runs; 6 uploads/runs/reads, 8 queries capabilities.
 #include <stdint.h>
 #include <string.h>
 #include "lwip/tcp.h"
@@ -21,6 +21,11 @@ static uint32_t transmit_bytes;
 static unsigned run_phase;
 static XTime run_started;
 static uint32_t crc_table[256];
+static uint32_t execute_descriptor[13];
+static unsigned execute_descriptor_bytes;
+static uint32_t execute_program_left, execute_input_left, execute_write_address;
+static uint32_t execute_output_address, execute_output_bytes;
+static unsigned execute_mode;
 extern struct netif *echo_netif;
 void tcp_fasttmr(void);
 void tcp_slowtmr(void);
@@ -55,7 +60,48 @@ static void response(uint32_t error, void *data, uint32_t bytes) {
     transmit_bytes = bytes;
     header_bytes = 0;
     operation = 0;
+    execute_mode = 0;
     pump();
+}
+
+static void execute_response(void) {
+    uint32_t prefix[2] = {0, 16 + execute_output_bytes};
+    Xil_DCacheInvalidateRange(execute_output_address, execute_output_bytes);
+    if (tcp_write(client, prefix, sizeof(prefix), TCP_WRITE_FLAG_COPY) != ERR_OK ||
+        tcp_write(client, reply, 16, TCP_WRITE_FLAG_COPY) != ERR_OK) {
+        tcp_abort(client); client = NULL; return;
+    }
+    transmit = (unsigned char *)(uintptr_t)execute_output_address;
+    transmit_bytes = execute_output_bytes;
+    header_bytes = 0; operation = 0; execute_mode = 0;
+    pump();
+}
+
+static int execute_region(uint32_t at, uint32_t bytes) {
+    return at >= 0x10000000U && !(at & 3) && !(bytes & 3) && valid_region(at, bytes)
+        && at < CSR;
+}
+
+static int execute_description(void) {
+    uint32_t code_bytes = execute_descriptor[0];
+    uint64_t physical_code = 0x10000000ULL + header[1];
+    if (!code_bytes || (code_bytes & 3) || code_bytes > (1U << 20) ||
+        code_bytes < header[3] * 32U || physical_code >= CSR ||
+        !execute_region((uint32_t)physical_code, code_bytes) ||
+        !execute_region(execute_descriptor[1], execute_descriptor[2]) ||
+        !execute_region(execute_descriptor[3], execute_descriptor[4]) ||
+        execute_descriptor[4] > MAX_TRANSFER - 16 ||
+        (uint64_t)sizeof(execute_descriptor) + code_bytes + execute_descriptor[2] != header[2]) {
+        tcp_abort(client); client = NULL; return 0;
+    }
+    memcpy(arguments, execute_descriptor + 5, sizeof(arguments));
+    execute_program_left = code_bytes;
+    execute_input_left = execute_descriptor[2];
+    execute_output_address = execute_descriptor[3];
+    execute_output_bytes = execute_descriptor[4];
+    execute_write_address = (uint32_t)physical_code;
+    execute_mode = 1; operation = 9;
+    return 1;
 }
 
 static void start_run(void) {
@@ -66,6 +112,19 @@ static void start_run(void) {
 
 static int begin_request(void) {
     operation = header[0]; address = header[1]; remaining = header[2];
+    if (operation == 8) {
+        reply[0] = 0x4f545055U; reply[1] = 2; reply[2] = 1;
+        response(0, reply, 12); return 0;
+    }
+    if (operation == 6) {
+        if (address >= 0x70000000U || (address & 3) ||
+            remaining < sizeof(execute_descriptor) || remaining > MAX_TRANSFER ||
+            !header[3] || header[3] > 4096) {
+            tcp_abort(client); client = NULL; return 0;
+        }
+        execute_descriptor_bytes = 0;
+        return 1;
+    }
     if (operation == 3) {
         if (address >= 0x70000000U || !remaining || remaining > 4096) {
             response(1, NULL, 0); return 0;
@@ -117,12 +176,34 @@ static err_t received(void *unused, struct tcp_pcb *pcb, struct pbuf *p, err_t e
         const unsigned char *data = part->payload;
         unsigned available = part->len;
         while (available) {
+            if (!client) {pbuf_free(p); return ERR_ABRT;}
             if (!operation) {
                 unsigned n = 16 - header_bytes;
                 if (n > available) n = available;
                 memcpy((unsigned char *)header + header_bytes, data, n);
                 header_bytes += n; data += n; available -= n;
                 if (header_bytes == 16) begin_request();
+            } else if (operation == 6) {
+                unsigned n = sizeof(execute_descriptor) - execute_descriptor_bytes;
+                if (n > available) n = available;
+                memcpy((unsigned char *)execute_descriptor + execute_descriptor_bytes, data, n);
+                execute_descriptor_bytes += n; data += n; available -= n;
+                if (execute_descriptor_bytes == sizeof(execute_descriptor)) execute_description();
+            } else if (operation == 9 || operation == 10) {
+                uint32_t *left = operation == 9 ? &execute_program_left : &execute_input_left;
+                unsigned n = *left < available ? *left : available;
+                Xil_DCacheInvalidateRange(execute_write_address, n);
+                memcpy((void *)(uintptr_t)execute_write_address, data, n);
+                Xil_DCacheFlushRange(execute_write_address, n);
+                execute_write_address += n; *left -= n; data += n; available -= n;
+                if (!*left) {
+                    if (operation == 9) {
+                        execute_write_address = execute_descriptor[1]; operation = 10;
+                    } else {
+                        address = header[1]; remaining = header[3];
+                        start_run(); operation = 4;
+                    }
+                }
             } else if (operation == 1) {
                 unsigned n = remaining < available ? remaining : available;
                 if (address < CSR) {
@@ -150,6 +231,7 @@ static err_t received(void *unused, struct tcp_pcb *pcb, struct pbuf *p, err_t e
             } else {available = 0;}
         }
     }
+    if (!client) {pbuf_free(p); return ERR_ABRT;}
     tcp_recved(pcb, p->tot_len);
     pbuf_free(p);
     return ERR_OK;
@@ -174,7 +256,7 @@ static err_t accepted(void *unused, struct tcp_pcb *pcb, err_t error) {
     (void)unused;
     if (error != ERR_OK) return error;
     if (client) {tcp_abort(pcb); return ERR_ABRT;}
-    client = pcb; header_bytes = 0; operation = 0; run_phase = 0; transmit_bytes = 0;
+    client = pcb; header_bytes = 0; operation = 0; run_phase = 0; transmit_bytes = 0; execute_mode = 0;
     tcp_nagle_disable(pcb);
     tcp_arg(pcb, pcb);
     tcp_recv(pcb, received); tcp_sent(pcb, acknowledged); tcp_err(pcb, disconnected);
@@ -203,7 +285,9 @@ int transfer_data(void) {
         } else if (run_phase == 3 && (status & 9) == 9) {
             reply[0] = Xil_In32(CSR + 0x18); reply[1] = Xil_In32(CSR + 0x1c);
             reply[2] = Xil_In32(CSR + 0x20); reply[3] = status;
-            Xil_Out32(CSR + 8, 0); run_phase = 0; response(0, reply, 16);
+            Xil_Out32(CSR + 8, 0); run_phase = 0;
+            if (execute_mode) execute_response();
+            else response(0, reply, 16);
         }
     }
     pump();

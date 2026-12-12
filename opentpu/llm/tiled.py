@@ -161,7 +161,7 @@ def _alloc_at(base: int, shape, rs: int):
 
 def _attention_tile(res: Res, lw, c, s_, pos, T: int, spec, block: int, parts: int,
                     gated: bool = False, depth: int = ATTN_DEPTH, whole: bool = True,
-                    oscr=None, loop: int = 0):
+                    oscr=None, loop: int = 0, amask=None):
     """x += W_o . attention(x) for T rows of sequence 0 at positions pos .. pos + T - 1 (pos an
     int, or a prompt run's RunRows: run-time positions), their K / V appended first, each row
     attending causally over the cache: _attention_rows' arithmetic, one KV head's projections
@@ -173,7 +173,9 @@ def _attention_tile(res: Res, lw, c, s_, pos, T: int, spec, block: int, parts: i
     (one QACT: a row's one Sa, one MM a W_o part): each part's stored to `oscr` (the image's
     I/O scratch, _oscr) as it ends and loaded back whole once the heads are done, or without
     oscr gathered in TMEM; else each part's quantized as it ends (quantize_into: a QACT range
-    of its own, an MM of W_o's a range, docs/isa.md MM; not the same bits)."""
+    of its own, an MM of W_o's a range, docs/isa.md MM; not the same bits).
+    amask supplies the mask table (base address, bytes per position) for a compile-time
+    position, so prefill using host-provided embeddings can also loop over the query tiles."""
     d, G, eps = spec.head_dim, spec.n_q // spec.n_kv, spec.eps
     D = ol.block_size()
     dk = -(-d // D) * D
@@ -200,10 +202,10 @@ def _attention_tile(res: Res, lw, c, s_, pos, T: int, spec, block: int, parts: i
     if oscr is not None:                       # (the scratch as [T, n_q d]: one load back)
         oscr = Tensor(oscr.base, (T, nq * d), (nq * d, 1))
     looped = LOOP and loop and _loopable(pos, T, P, G, gs, kvc, heads, block, loop, whole
-                                         and not gated and oscr is not None)
+                                         and not gated and oscr is not None, amask=amask)
     if looped:                                 # (the outputs to the scratch, as below)
         _attention_loop(lw, xs, qn, kn, c, s_, pos, T, spec, heads, G, gs, P, dk, block,
-                        depth, scale, oscr, loop >= 2)
+                        depth, scale, oscr, loop >= 2, amask)
     made, oh = {}, {}                          # (KV head, part) -> its queries, its outputs
     ent, qhs, kvh, seqs = [], [], [], []
 
@@ -292,17 +294,20 @@ def _attention_tile(res: Res, lw, c, s_, pos, T: int, spec, block: int, parts: i
 
 
 def _loopable(pos, T: int, P: int, G: int, gs: int, kvc, heads, block: int, level: int,
-              out: bool, tspan=None) -> bool:
+              out: bool, tspan=None, amask=None) -> bool:
     """_attention_tile's heads attend in hardware loops (_attention_loop, _heads_loop): a
-    prompt run at a run-time position with the image's mask tiles (every packed tile's span the
-    bucket's, its last block whole; tspan(0): a tile's span, whole blocks), the outputs whole
-    through the I/O scratch (out), whole parts (G % gs), one slice, the KV heads' blocks evenly
-    apart (a loop over them: level 2), and loop depth to spare."""
-    if not (out and isinstance(pos, RunRows) and pos.amask is not None and G % gs == 0
-            and kvc.S == 1):
+    prompt run with mask tiles and whole blocks (one bucket, or the span from tspan(0)).
+    The outputs pass whole through the I/O scratch (out); each query part has gs heads.
+    Uses one slice, evenly spaced KV heads for a head loop (level 2), and spare loop depth."""
+    run = isinstance(pos, RunRows)
+    mask = pos.amask if run else amask
+    if not (out and mask is not None and G % gs == 0 and kvc.S == 1):
         return False
     if tspan is None:
-        if min(pos.block, kvc.cap - pos.t0) != block:
+        t0 = pos.t0 if run else pos - pos % block
+        if min(pos.block if run else block, kvc.cap - t0) != block:
+            return False
+        if not run and pos + T > t0 + block:
             return False
     else:
         try:
@@ -352,19 +357,23 @@ def _head_step(kvc, heads):
 
 def _attention_loop(lw, xs, qn, kn, c, s_, pos, T: int, spec, heads, G: int, gs: int, P: int,
                     dk: int, block: int, depth: int, scale: float, oscr,
-                    hloop: bool = True) -> None:
+                    hloop: bool = True, amask=None) -> None:
     """_attention_tile's K / V appends and attention in hardware loops (_heads_loop), the
     outputs to `oscr` ([T, n_q d], the I/O scratch): every KV head's K and V projected and
     appended first (unrolled: their run-time rows), then the heads' queries and attention."""
     d, eps = spec.head_dim, spec.eps
     kvc = lw.kvs[0]
+    run = isinstance(pos, RunRows)
     for j, hh in enumerate(heads):             # every head's K / V rows at their positions
         k = ol.dot(xs, lw.wk[j * d:(j + 1) * d, :])
         v = ol.dot(xs, lw.wv[j * d:(j + 1) * d, :])
         kj = _rope_rows_padded(_norm_heads(k, kn, eps), c, s_)
         vj = _padded(v)
-        for r in range(T):
-            ol.kv_append(kvc, hh, pos.pos + r, kj[r:r + 1, :], vj[r:r + 1, :])
+        if run:
+            for r in range(T):
+                ol.kv_append(kvc, hh, pos.pos + r, kj[r:r + 1, :], vj[r:r + 1, :])
+        else:
+            ol.kv_append(kvc, hh, pos, kj, vj)
         del k, v, kj, vj
 
     def query(hq, Qv):
@@ -376,15 +385,18 @@ def _attention_loop(lw, xs, qn, kn, c, s_, pos, T: int, spec, heads, G: int, gs:
                               out=Qv[0:T, g * dk:g * dk + d])
         del q
 
-    mbase, mstep = pos.amask
-    blocks = [(i * block, block) for i in range(pos.blocks - 1)] + [(pos.t0, block)]
+    mbase, mstep = pos.amask if run else amask
+    tpos = pos.tpos if run else pos % block
+    t0 = pos.t0 if run else pos - tpos
+    nfull = pos.blocks - 1 if run else t0 // block
+    blocks = [(i * block, block) for i in range(nfull)] + [(t0, block)]
 
     def span(t, n=P):
         """Tile t's blocks (the bucket's) and its masked block's row tiles (its n rows, row t P
         + i: the image's mask tile at tpos + t P + i)."""
         tl = [(i * gs, (i + 1) * gs, Additive(Affine(mbase + mstep * i) + Affine.of(t) * (
-            P * mstep) + pos.tpos * mstep, block)) for i in range(n)]
-        return blocks, {pos.t0: RowTiles(tl)}
+            P * mstep) + tpos * mstep, block)) for i in range(n)]
+        return blocks, {t0: RowTiles(tl)}
 
     _heads_loop(kvc, heads, T, G, gs, P, d, dk, block, depth, scale, oscr, hloop, query, span)
 

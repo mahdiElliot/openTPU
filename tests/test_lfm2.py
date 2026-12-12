@@ -86,6 +86,68 @@ def test_plan_loops_the_repeated_unit():
     assert plan(KINDS) == [(0, ("conv", "attn"), 2), (4, ("conv",), 1)]
 
 
+def test_chunked_ffn_and_large_query_groups_fit_small_act_ram():
+    from opentpu import Config
+    torch.manual_seed(7)
+    hc = transformers.Lfm2Config(hidden_size=256, num_hidden_layers=2,
+        num_attention_heads=4, num_key_value_heads=1, intermediate_size=1024,
+        vocab_size=256, norm_eps=1e-5, layer_types=['conv', 'full_attention'],
+        conv_L_cache=3, conv_bias=False, block_auto_adjust_ff_dim=False,
+        tie_word_embeddings=True, rope_parameters={'rope_type': 'default', 'rope_theta': 1e6})
+    model = transformers.Lfm2ForCausalLM(hc).float().eval()
+    weights = {k: v.float().numpy() for k, v in model.state_dict().items()}
+    spec = Spec(256, ('conv', 'attn'), 4, 1, 64, 1024, 256)
+    cfg = Config(S=1, D=64, MCOLS=2, ACT_BLOCKS=12, ACT_ROWS=4, DRAM_BYTES=4 << 20)
+    spec.check(cfg)
+    sequential = Engine(spec, weights, cfg=cfg, cap=64, rows=4)
+    grouped = Engine(spec, weights, cfg=cfg, cap=64, rows=4)
+    tokens = [1, 2, 3, 4, 5]
+    expected = [sequential.step(token) for token in tokens][-1]
+    actual = grouped.prefill(tokens, chunk=4)
+    np.testing.assert_array_equal(actual, expected)
+
+
+@pytest.mark.parametrize('head_format', ['int8', 'int4'])
+def test_native_audio_looped_attention_keeps_logits_and_state(tiny, head_format):
+    from opentpu import target
+    from opentpu.isasim import Machine
+    from opentpu.llm.qwen3 import amask_table, rope_tables
+    from tools.zu3eg.audio_matmul import TARGET, align, tensor
+    from tools.zu3eg.audio_native import ATTENTION_BLOCK, language_step
+
+    _, weights, spec = tiny
+    cfg = target.config(TARGET, DRAM_BYTES=8 << 20)
+    image = spec.image(cfg, 1280, rows=4, wformat='int4', head_format=head_format)
+    hidden = align(image.nbytes)
+    logits = hidden + 4 * spec.hidden
+    output_end = logits + 4 * spec.vocab
+    mask_address = align(output_end)
+    masks = amask_table(ATTENTION_BLOCK, cfg.MCOLS)
+    mask = mask_address, masks.strides[0]
+    weights_image = image.build(weights)
+    models = [Machine(cfg, [[]], weights_image) for _ in range(2)]
+    programs = dict(m=image.descriptors(0), hidden=tensor(hidden, 1, spec.hidden),
+                    logits=tensor(logits, 1, spec.vocab), head=True)
+    for position, rows in ((0, 4), (60, 4), (64, 4), (252, 4), (256, 4), (508, 4),
+                           (512, 1), (1276, 3), (1279, 1)):
+        tokens = np.arange(position, position + rows) % spec.vocab
+        inputs = weights['model.embed_tokens.weight'][tokens]
+        cos, sin = map(np.stack, zip(*(rope_tables(spec, position + r) for r in range(rows))))
+        for machine, prefill_mask in zip(models, (None, mask)):
+            memory = machine.slices[0].dram
+            for addr, values in ((image.io['x'], inputs), (image.io['cos'], cos),
+                                 (image.io['sin'], sin), (mask_address, masks)):
+                packed = np.ascontiguousarray(values, '<f4').view(np.uint8).reshape(-1)
+                memory[addr:addr + packed.size] = packed
+            program = language_step.trace(cfg, 0, dict(programs, position=position, rows=rows,
+                prefill_mask=prefill_mask), fit='best' if rows > 2 else 'next').finish()
+            machine.load([program]).run(max_steps=1 << 24)
+        baseline, looped = (machine.slices[0].dram for machine in models)
+        np.testing.assert_array_equal(looped[hidden:output_end], baseline[hidden:output_end])
+        for addr, size in image.state_regions():
+            np.testing.assert_array_equal(looped[addr:addr + size], baseline[addr:addr + size])
+
+
 def test_tiny_matches_hf(tiny):
     m, W, spec = tiny
     toks = [int(t) for t in np.random.default_rng(0).integers(0, 1000, 140)]

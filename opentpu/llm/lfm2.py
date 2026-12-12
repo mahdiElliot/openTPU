@@ -149,6 +149,10 @@ class Spec:
 
     def check(self, cfg: Config) -> None:
         S, D = cfg.S, cfg.D
+        f_loc = self.ffn // S
+        chunks = [_chunk(f_loc, D)] if f_loc % D == 0 else [f_loc]
+        if f_loc % (2 * D) == 0:
+            chunks.append(_chunk(f_loc, D, 2 * D))
         need = [((self.head_dim <= D or self.head_dim % D == 0) and self.head_dim % 2 == 0,
                  f"head_dim {self.head_dim}: at most D or a multiple of D {D}"),
                 (self.n_q * self.head_dim % D == 0, "n_q * head_dim % D"),
@@ -156,9 +160,8 @@ class Spec:
                 (self.ffn % (S * D) == 0, f"ffn {self.ffn} % S*D"),
                 (self.n_kv % S == 0, f"n_kv {self.n_kv} % S"),
                 (self.n_q % self.n_kv == 0, "n_q % n_kv"),
-                (self.n_q // self.n_kv <= cfg.MCOLS, "query group larger than MXU columns"),
                 (self.vocab % S == 0, f"vocab {self.vocab} % S"),
-                (max(self.ffn, self.n_q * self.head_dim, self.hidden) <= cfg.ACT_BLOCKS * D,
+                (max(self.n_q * self.head_dim, self.hidden, *chunks) <= cfg.ACT_BLOCKS * D,
                  "an inner dimension exceeds ACT RAM")]
         if self.moe is not None:
             need += [(S == 1, "MoE layers run on one slice"),
@@ -952,6 +955,10 @@ def _conv_rows(x, lw, p0: int, spec: Spec):
             y[r0:r1, :].set(acc)
     del E, bx, acc, taps
     y_all = ol.all_gather(y * ol.dot(xs, lw.win[n:2 * n, :]))  # [R, H]
+    if ol.num_programs() == 1:
+        # The MXU's FP32 accumulator adds the residual directly. This saves a
+        # full R*H scratch tile, which matters for wider four-row prompt runs.
+        return ol.dot(y_all, lw.wout, acc=x)
     return x + ol.all_gather(ol.dot(y_all, lw.wout))
 
 

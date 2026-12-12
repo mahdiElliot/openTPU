@@ -579,6 +579,8 @@ still running, `./tools/zu3eg/chat.sh` prepares/checks the separate chat image,
 reloads it and starts terminal chat. Use `--max-new 128` to change the reply limit,
 or `--help` for examples. The launcher uses the retained
 `address_cache_20261105/hardware` build and `recheck_20261208` run directories.
+Its prepared chat image is keyed by the current layout/compiler fingerprint,
+so compiler updates select a fresh cache without overwriting older images.
 
 `tools.zu3eg.chat_board` supports this board; generic `otpu-chat --backend board`
 is for PCIe/XDMA hardware. The chat frontend currently uses host-per-token

@@ -1,0 +1,30 @@
+{
+  "execution": "physical FPGA projections; hybrid remaining ops",
+  "model": "LFM2.5-Audio-1.5B Q4",
+  "input_audio": "question.wav",
+  "input_text": "",
+  "complete": false,
+  "model_load_seconds": 12.349191412002256,
+  "native_decoder": true,
+  "native_depth": true,
+  "native_prefill_rows": 4,
+  "model_reused": false,
+  "error": "FileNotFoundError: [Errno 2] No such file or directory: 'question.wav'",
+  "wall_seconds": 12.644508587000018,
+  "stages": {},
+  "fpga": {
+    "matrix_calls": 0,
+    "device_runs": 0,
+    "device_cycles": 0,
+    "weight_upload_bytes": 796051084,
+    "input_upload_bytes": 0,
+    "weight_cache_hits": 0,
+    "cpu_matrix_fallbacks": 0,
+    "combined_executions": 0,
+    "core_khz": 200000,
+    "native_decoder_runs": 0,
+    "native_decoder_tokens": 0,
+    "native_depth_runs": 0
+  },
+  "fpga_resident_bytes": 800534528
+}

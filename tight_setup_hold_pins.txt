@@ -1,0 +1,6 @@
++==========================+==========================+============================================================================+
+| Launch Setup Clock       | Launch Hold Clock        | Pin                                                                        |
++==========================+==========================+============================================================================+
+| clk_out1_system_clocks_0 | clk_out1_system_clocks_0 | system_i/accelerator/inst/u_accel/g_memory_stats.cache_counts_reg[8][30]/D |
+| clk_out1_system_clocks_0 | clk_out1_system_clocks_0 | system_i/accelerator/inst/u_accel/g_memory_stats.cache_counts_reg[8][28]/D |
++--------------------------+--------------------------+----------------------------------------------------------------------------+

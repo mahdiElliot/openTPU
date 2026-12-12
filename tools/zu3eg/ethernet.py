@@ -11,15 +11,16 @@ from .jtag import DDR_BASE, JtagBackend
 
 class Ethernet:
     def __init__(self, address='192.168.200.2', port=8020, *, timeout=15, read_retries=2,
-                 read_idle_timeout=1):
+                 read_idle_timeout=1, connect_timeout=10):
         self.address, self.port = address, port
         self.timeout, self.read_retries = timeout, read_retries
         self.read_idle_timeout = read_idle_timeout
+        self.connect_timeout = connect_timeout
         self.socket = None
         self.connect()
 
     def connect(self):
-        self.socket = socket.create_connection((self.address, self.port), timeout=10)
+        self.socket = socket.create_connection((self.address, self.port), timeout=self.connect_timeout)
         self.socket.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         self.socket.settimeout(self.timeout)
 
@@ -99,6 +100,50 @@ class Ethernet:
 
     def crc32(self, address, size):
         return struct.unpack('<I', self.request(5, address, size))[0]
+
+    def capabilities(self):
+        """Optional monitor features; the original firmware rejects this query."""
+        try:
+            result = self.request(8, 0, 0)
+        except RuntimeError:
+            return 0
+        if len(result) != 12:
+            raise RuntimeError('Invalid monitor capability response')
+        magic, version, flags = struct.unpack('<3I', result)
+        if magic != 0x4f545055 or version != 2:
+            raise RuntimeError('Unknown monitor protocol')
+        return flags
+
+    def execute(self, program_address, words, instructions, input_address, inputs,
+                output_address, output_bytes, arguments=()):
+        """One upload/run/read transaction. A failed execution is never replayed."""
+        words = np.ascontiguousarray(words, dtype='<u4').view(np.uint8).reshape(-1)
+        inputs = np.ascontiguousarray(inputs).view(np.uint8).reshape(-1)
+        if len(arguments) > 8:
+            raise ValueError('At most eight run arguments')
+        if not 0 < instructions <= 4096 or words.nbytes < 32 * instructions:
+            raise ValueError('Invalid combined execution program')
+        for address, size in ((input_address, inputs.nbytes), (output_address, output_bytes),
+                              (DDR_BASE + program_address, words.nbytes)):
+            if address < DDR_BASE or address + size > 0x80000000 or size <= 0 or address % 4 or size % 4:
+                raise ValueError('Combined execution outside aligned physical DDR')
+        descriptor = struct.pack('<13I', words.nbytes, input_address, inputs.nbytes,
+                      output_address, output_bytes, *(list(arguments) + [0] * (8 - len(arguments))))
+        size = len(descriptor) + words.nbytes + inputs.nbytes
+        if size > 16 << 20 or output_bytes + 16 > 16 << 20:
+            raise ValueError('Combined execution exceeds the transport limit')
+        payload = (struct.pack('<4I', 6, program_address, size, instructions) + descriptor
+                   + words.tobytes() + inputs.tobytes())
+        self.socket.settimeout(190)
+        try:
+            self.socket.sendall(payload)
+            result = self.response()
+            if len(result) != 16 + output_bytes:
+                raise RuntimeError('Combined execution returned an invalid output length')
+            lo, hi, count, status = struct.unpack_from('<4I', result)
+            return [(hi << 32) | lo, count, status], np.frombuffer(result, np.uint8, offset=16).copy()
+        finally:
+            self.socket.settimeout(self.timeout)
 
     def close(self):
         if self.socket is not None:

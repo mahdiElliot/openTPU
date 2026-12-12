@@ -15,6 +15,56 @@ from tools.zu3eg.ethernet import EthernetDataLink
 from tools.zu3eg.jtag import CONTROL_BASE, DDR_BASE, JtagBackend
 
 
+def test_tcp_configuration_has_room_for_programs_and_result_bursts():
+    from tools.zu3eg.build_ethernet import tcp_options
+    original = '\n'.join(f'#define {k} {v}' for k, v in {
+        'MEM_SIZE': 131072, 'MEMP_NUM_TCP_SEG': 256, 'PBUF_POOL_SIZE': 256,
+        'TCP_WND': 2048, 'TCP_SND_BUF': 8192, 'TCP_SND_QUEUELEN': 80}.items())
+    result = tcp_options(original)
+    assert '#define TCP_WND 65535' in result
+    assert '#define TCP_SND_BUF 65535' in result
+    assert '#define TCP_SND_QUEUELEN 180' in result
+    assert '#define MEM_SIZE 1048576' in result
+    assert tcp_options(result) == result
+
+
+def test_combined_execution_packs_one_request_and_preserves_outputs():
+    from tools.zu3eg.ethernet import Ethernet
+    class Socket:
+        def sendall(self, value):
+            self.sent = value
+        def settimeout(self, value):
+            self.timeout = value
+    link = Ethernet.__new__(Ethernet)
+    link.socket, link.timeout = Socket(), 15
+    expected = np.arange(12, dtype=np.uint8)
+    link.response = lambda: struct.pack('<4I', 9, 2, 3, 233) + expected.tobytes()
+    words = np.arange(8, dtype='<u4')
+    inputs = np.array([1, 2, 3, 4], dtype='<f4')
+    stats, output = link.execute(4096, words, 1, DDR_BASE, inputs, DDR_BASE + 128, 12, [7])
+    op, address, size, instructions = struct.unpack_from('<4I', link.socket.sent)
+    assert (op, address, size, instructions) == (6, 4096, 52 + 32 + 16, 1)
+    assert struct.unpack_from('<13I', link.socket.sent, 16) == (32, DDR_BASE, 16, DDR_BASE + 128, 12, 7, 0, 0, 0, 0, 0, 0, 0)
+    assert link.socket.sent[68:] == words.tobytes() + inputs.tobytes()
+    assert stats == [(2 << 32) | 9, 3, 233]
+    np.testing.assert_array_equal(output, expected)
+    assert link.socket.timeout == 15
+    def fail():
+        raise TimeoutError('execution result unknown')
+    link.response = fail
+    with pytest.raises(TimeoutError):
+        link.execute(4096, words, 1, DDR_BASE, inputs, DDR_BASE + 128, 12)
+    assert link.socket.timeout == 15
+
+
+def test_combined_execution_rejects_physical_overflow_before_sending():
+    from tools.zu3eg.ethernet import Ethernet
+    link = Ethernet.__new__(Ethernet)
+    with pytest.raises(ValueError, match='physical DDR'):
+        link.execute(4096, np.zeros(8, np.uint32), 1, 0x7ffffffc,
+                     np.ones(2, np.float32), DDR_BASE, 4)
+
+
 def test_ethernet_read_reconnects_and_discards_partial_reply(monkeypatch):
     from tools.zu3eg import ethernet
 

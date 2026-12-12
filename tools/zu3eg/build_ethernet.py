@@ -1,5 +1,6 @@
 """Build the MYIR AR8035 Ethernet monitor using a generated standalone lwIP BSP."""
 import argparse
+import hashlib
 import os
 from pathlib import Path
 import re
@@ -13,11 +14,27 @@ DEFAULT_WORKSPACE = DEPLOY / 'ethernet/workspace'
 TOOLS = Path('/home/mahdi/vivado/Vitis/2022.2/gnu/aarch64/lin/aarch64-none/bin')
 
 
+def tcp_options(text, window=65535, send_buffer=65535):
+    """Size the standalone TCP queues for whole FPGA program/result exchanges."""
+    values = {'MEM_SIZE': 1048576, 'MEMP_NUM_TCP_SEG': 512,
+              'PBUF_POOL_SIZE': 512, 'TCP_WND': window, 'TCP_SND_BUF': send_buffer,
+              'TCP_SND_QUEUELEN': 4 * ((send_buffer + 1459) // 1460)}
+    for name, value in values.items():
+        text, count = re.subn(r'(^#define\s+' + name + r'\s+)[^\n]+',
+                              lambda m: m[1] + str(value), text, flags=re.M)
+        if count != 1:
+            raise RuntimeError(f'Expected one {name} in the lwIP configuration')
+    return text
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--workspace', type=Path, default=DEFAULT_WORKSPACE)
     parser.add_argument('--create', action='store_true', help='generate the Vivado handoff and Vitis lwIP platform first')
+    parser.add_argument('--tcp-window', type=int, default=65535)
     options = parser.parse_args()
+    if not 2048 <= options.tcp_window <= 65535:
+        parser.error('--tcp-window must be between 2048 and 65535')
     work = options.workspace.resolve()
     environment = os.environ.copy()
     environment.pop('LD_PRELOAD', None)
@@ -57,6 +74,26 @@ def main():
             return match[1] + str(divisors[match[2]][int(match[3])])
         text = re.sub(r'(#define\s+\w+_ENET_SLCR_(1000MBPS|100MBPS|10MBPS)_DIV([01])\s+)\d+', replace_divisor, text)
         header.write_text(text)
+    changed = False
+    for header in (bsp / 'include/lwipopts.h',
+                   bsp / 'libsrc/lwip211_v1_8/src/contrib/ports/xilinx/include/lwipopts.h',
+                   export / 'bspinclude/include/lwipopts.h'):
+        if header.exists():
+            original = header.read_text()
+            updated = tcp_options(original, options.tcp_window)
+            if original != updated:
+                header.write_text(updated)
+                changed = True
+    tcp_signature = hashlib.sha256((bsp / 'include/lwipopts.h').read_bytes()).hexdigest()
+    tcp_stamp = work / 'tcp_config.sha256'
+    if changed or not tcp_stamp.exists() or tcp_stamp.read_text().strip() != tcp_signature:
+        log_path = work / 'lwip_rebuild.log'
+        with log_path.open('w') as log:
+            subprocess.run(['make', '-B', '-j4', 'libs', 'COMPILER=aarch64-none-elf-gcc',
+                            'ARCHIVER=aarch64-none-elf-ar', 'COMPILER_FLAGS=-O2 -g'],
+                           cwd=bsp / 'libsrc/lwip211_v1_8/src', env=environment,
+                           stdout=log, stderr=subprocess.STDOUT, check=True)
+        tcp_stamp.write_text(tcp_signature + '\n')
     phy = bsp / 'libsrc/lwip211_v1_8/src/contrib/ports/xilinx/netif/xemacpsif_physpeed.c'
     text = phy.read_text()
     branch = '''\tif (phy_identity == 0x004d) {

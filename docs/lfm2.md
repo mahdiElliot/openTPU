@@ -1,5 +1,9 @@
 # LFM2 on openTPU (LFM2.5-230M, LFM2-2.6B)
 
+For the six-stage **LFM2.5-Audio-1.5B Q4 speech model** on the MYIR ZU3EG, see
+[the audio deployment](mys_zu3eg_audio.md). It uses FPGA matrix execution with
+the remaining audio operations on the host.
+
 openTPU runs a second model family next to Qwen3: Liquid AI's LFM2, checked with
 [LFM2.5-230M](https://huggingface.co/LiquidAI/LFM2.5-230M) and
 [LFM2-2.6B](https://huggingface.co/LiquidAI/LFM2-2.6B) ([below](#lfm2-26b)). It uses the same

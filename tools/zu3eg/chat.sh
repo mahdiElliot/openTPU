@@ -28,7 +28,7 @@ cd -- "$REPO_ROOT"
 CHAT_PYTHON="$REPO_ROOT/.venv/bin/python"
 HARDWARE_DIR="$REPO_ROOT/build/zu3eg/address_cache_20261105/hardware"
 BENCHMARK_RUN="$REPO_ROOT/build/zu3eg/recheck_20261208/trial3"
-CHAT_RUN="$REPO_ROOT/build/zu3eg/recheck_20261208/chat_run"
+CHAT_RUN_ROOT="$REPO_ROOT/build/zu3eg/recheck_20261208/chat_run"
 MODEL_DIR="$REPO_ROOT/models/Qwen3.5-0.8B"
 BOARD_ADDRESS=192.168.200.2
 
@@ -49,6 +49,8 @@ export OTPU_Q35_ROWS_OVERLAP=1
 export OMP_NUM_THREADS="${OMP_NUM_THREADS:-2}"
 export MKL_NUM_THREADS="${MKL_NUM_THREADS:-2}"
 
+CHAT_LAYOUT="$("$CHAT_PYTHON" -c 'from pathlib import Path; import sys; from tools.zu3eg.run_board import digest,model_layout; print(digest(model_layout(Path(sys.argv[1]),"mys-zu3eg:d64-m2-r6-cl2-fused",256,4,False))[:16])' "$MODEL_DIR")"
+CHAT_RUN="$CHAT_RUN_ROOT/$CHAT_LAYOUT"
 mkdir -p -- "$CHAT_RUN"
 printf 'Preparing/checking the Qwen chat image...\n'
 "$CHAT_PYTHON" -u -m tools.zu3eg.run_board \
