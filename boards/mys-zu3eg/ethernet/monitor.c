@@ -41,14 +41,18 @@ static int valid_region(uint32_t at, uint32_t bytes) {
 }
 
 static void pump(void) {
+    unsigned budget=8192;
     while (client && transmit_bytes) {
         unsigned size = tcp_sndbuf(client);
         if (size > 4096) size = 4096;
         if (size > transmit_bytes) size = transmit_bytes;
+        if (size > budget) size = budget;
         if (!size) break;
         if (tcp_write(client, transmit, size, TCP_WRITE_FLAG_COPY) != ERR_OK) break;
         transmit += size;
         transmit_bytes -= size;
+        budget -= size;
+        if(!budget)break;
     }
     if (client) tcp_output(client);
 }
@@ -108,6 +112,9 @@ static int execute_description(void) {
 }
 
 static void start_run(void) {
+#ifdef OTPU_BOARD_AUDIO
+    board_pl_invalidate();
+#endif
     Xil_Out32(CSR + 8, 4);
     run_phase = 1;
     XTime_GetTime(&run_started);
@@ -232,7 +239,11 @@ static err_t received(void *unused, struct tcp_pcb *pcb, struct pbuf *p, err_t e
                 } else {
                     // CSR requests from the host are one aligned uint32 word.
                     if (remaining != 4 || n != 4) {response(1, NULL, 0); break;}
-                    uint32_t value; memcpy(&value, data, 4); Xil_Out32(address, value);
+                    uint32_t value; memcpy(&value, data, 4);
+#ifdef OTPU_BOARD_AUDIO
+                    board_pl_invalidate();
+#endif
+                    Xil_Out32(address, value);
                 }
                 address += n; remaining -= n; data += n; available -= n;
                 if (!remaining) response(0, NULL, 0);

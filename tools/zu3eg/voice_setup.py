@@ -17,8 +17,8 @@ from .ethernet import Ethernet
 from .jtag import ROOT, Jtag
 from .program_board import measure_clock, program
 
-ADDRESS = '192.168.200.2'
-HOST_ADDRESS = '192.168.200.1'
+ADDRESS = '172.16.142.169'
+HOST_ADDRESS = '172.16.142.168'
 DEFAULT_INTERFACE = 'enp45s0'
 HARDWARE = ROOT / 'build/zu3eg/address_cache_20261105/hardware'
 SETUP_LOG = ROOT / 'build/zu3eg/voice_ui_setup'

@@ -1,5 +1,8 @@
 # LFM2.5-Audio-1.5B Q4 on the MYIR ZU3EG
 
+For automatic startup after power-on, use the generated SD `BOOT.BIN` described
+in [the FZ3B SD-boot guide](mys_zu3eg_sd_boot.md).
+
 The desktop UI uses an onboard inference service. It sends PCM recordings and
 UTF-8 text to Arm and receives reply text and spectral audio features. Arm owns
 the model state, tokenization, generation loop and input audio transforms.
@@ -14,9 +17,89 @@ The downloaded assets are read from `../PARS/build/lfm25_audio_1_5b_q4/`.
 PARS files are unchanged. Generated C, native images and validation artifacts live
 in `build/zu3eg/lfm25_audio_20261208/`.
 
+## Resident scheduling update, 2026-12-12
+
+The current UI uses the resident image and Arm service in
+`build/zu3eg/lfm_board/`. The qualified D64/MCOLS2 bitstream, 200 MHz clock,
+65,536-word TMEM, 4,096-instruction IMEM and weight precisions are retained.
+The changes below improve the programs and runtime schedule.
+
+- Speech attention retains FP32 Q/K/V, scores and probabilities in TMEM.
+  Q/K normalization, RoPE, all heads and softmax run in one program. Multirow
+  reductions process both query rows and entire output columns together.
+- Each speech MLP combines RMSNorm, gate/up/down projections, SwiGLU and the
+  residual. Gate/up projections for the next chunk run ahead of the current
+  VPU activation. The original 1,024-column activation quantizers and FP32
+  accumulation order are preserved.
+- Short convolutions retain their causal history in PL between six-row
+  batches. Vector tails select the largest fitting prepared batch, including
+  large scalar-bias batches used by the encoder.
+- Two Arm staging slots let input preparation and output consumption overlap
+  the next PL projection. ARG7 selects the slot, so successive batches reuse
+  IMEM. External monitor runs and CSR writes invalidate this cache.
+- Language decoder and vocabulary head share one program when IMEM permits.
+  Depthformer input preparation, bias addition, previous-codebook lookup and
+  normalization/RoPE constants remain in PL. Decoder hidden states pass directly
+  to the depth projection without an Arm copy.
+- Synthesis starts after four codec frames, then processes each new frame.
+  This advances phrase delivery while retaining the native 12.5-frame/s audio
+  rate. Ethernet polling has a bounded transmit budget so small PL jobs can be
+  retired promptly. PC waveform reconstruction continues while PL generates.
+
+The complete typed request was repeated with empty history and resident weights.
+The exact prompt was `How can artificial intelligence run on a device with limited memory?`.
+All schedules produced the same 435 decoder steps, 328 audio frames and
+26.24-second waveform, with identical text, codec indices and every PCM sample.
+
+| Measurement | Previous schedule | Current schedule |
+| --- | ---: | ---: |
+| Complete request | 71.81 s | about 61.5 s |
+| First phrase PCM ready | 9.74 s | about 8.27 s |
+| Language prefill | 1.52 s | 1.52 s |
+| Language decode | 36.75 s | 36.75 s |
+| Depthformer | 17.03 s | 16.93 s |
+| Speech synthesis, Arm/PL plus PC reconstruction | 16.4 s | about 6.2 s |
+| PL execution | 67.39 s | about 59.97 s |
+| Language decoder PL throughput | 11.84 steps/s | 11.84 steps/s |
+
+The first-phrase measurement describes PCM delivery to the UI. The UI's
+eight-second speaker prebuffer still applies. PC reconstruction overlaps
+board work, so stage times should not be added to infer request wall time.
+Dependent language/codebook generation and the shared MXU/VPU still constrain
+overlap and can leave pauses during playback.
+
+A separate encoder regression replayed the saved 4.75-second microphone input
+with a 24-step reply cap. Encoder time fell from 15.315 s to 2.830 s, and request
+time from 23.146 s to 10.279 s. Its text, codec indices and PCM matched exactly.
+The reply cap makes this an encoder regression, separate from the complete
+typed-request measurement above.
+
+Physical kernel checks measured 233,306 to 42,270 cycles for full-window speech
+attention, 335,434 to 198,122 cycles for a six-row speech MLP, and 1,808,385 to
+148,347 cycles for a 64×64 by 64×127 encoder attention product. All outputs
+matched bit for bit. Speech-attention port-B wait cycles fell from about
+2,850 to 146. The retained bitstream exposes run/cycle and port counters;
+its detailed unit-activity counters are unconnected and reported unavailable.
+
+Profiles, tuning comparisons and original assets are retained under
+`build/zu3eg/lfm_board/scheduling_*`. Run the default complete profile with:
+
+```bash
+/home/mahdi/miniconda3/envs/torch-specific/bin/python \
+  -m tools.zu3eg.profile_board_audio \
+  --out build/zu3eg/lfm_board/my_scheduling_profile
+```
+
+`--audio PATH --prompt ''` profiles a recording. Diagnostic options
+`--synthesis-batch` and `--synthesis-first` compare codec-frame schedules;
+zero selects the firmware defaults. One-, four- and eight-frame schedules
+were checked against the same complete output. Every reply still uses the
+normal voice playback speed. The launcher `./tools/zu3eg/voice_ui.sh` selects
+the current deployment automatically.
+
 ## Run
 
-With the accelerator and Ethernet monitor running at `192.168.200.2`, use:
+With the accelerator and Ethernet monitor running at `172.16.142.169`, use:
 
 ```bash
 ./tools/zu3eg/audio.sh \
@@ -70,6 +153,23 @@ mixed generation steps and `--max-audio-frames 128`. Capacity limits are enforce
 
 ## Desktop voice chat
 
+For a laptop without Vivado, use the Linux/Windows installers described in
+[INSTALL_VOICE.md](../INSTALL_VOICE.md). They set up the private environment,
+desktop dependencies, persistent Ethernet and an Ethernet-only launcher.
+
+Install the UI's Python dependencies in a standard 64-bit Python 3.10-3.13 environment with:
+
+```bash
+python -m pip install -r tools/zu3eg/requirements-voice.txt
+```
+
+The requirements keep the original NumPy pin through Python 3.12 and select
+NumPy 2.2.6 for Python 3.13. Waveform
+reconstruction uses Python, vectorized NumPy and SciPy inverse FFTs. The UI
+requires no local C compiler or custom waveform shared library. On another
+laptop, install these dependencies from wheels with
+`python -m pip install --only-binary=:all: -r tools/zu3eg/requirements-voice.txt`.
+
 From the repository root, start the Python desktop app with:
 
 ```bash
@@ -77,13 +177,22 @@ From the repository root, start the Python desktop app with:
 ```
 
 The launcher uses `torch-specific`, including its installed PySide6, and connects
-to the FPGA at `192.168.200.2:8020`. It checks the wired route and the accelerator
+to the FPGA at `172.16.142.169:8020`. It checks the wired route and the accelerator
 before opening the window. The session verifies the Arm firmware identity,
 loads the prepared board image into DDR when needed, and registers it with
-the service. On this workstation, it adds `192.168.200.1/24` to
+the service. On this workstation, it adds `172.16.142.168/24` to
 the active `enp45s0` connection when needed. If the port has no active profile,
 it creates a temporary direct connection with no default route.
 `OPENTPU_VOICE_IFACE` selects a different wired port.
+
+The inference worker starts its Qt event loop through a Python `QThread.run`
+method. This keeps one CPython thread state alive across Connect, Send and
+Disconnect, including native audio calls. A plain Qt-created event loop retired
+the thread state after each slot, exposing a native crash when Send reacquired
+it. Regression checks cover thread-state lifetime and GUI thread affinity.
+FFT modules and shared window tables initialize on the main Python thread before the Qt
+application starts, and shutdown joins the worker before Python finalization.
+The launcher enables Python fault tracing for any future native crash.
 
 If the direct FPGA service is unavailable, the launcher uses JTAG to restore the
 verified 200 MHz accelerator and Ethernet monitor, then checks the route again.
@@ -265,15 +374,15 @@ and `optimized_speech_repeat2.json` in that directory.
 | Component | PL | Arm PS |
 | --- | --- | --- |
 | Speech encoder / adapter | Learned projections, convolutions, normalization, attention products, softmax and supported vector operations | Tensor layout, masks, casts and the graph's Erf operation |
-| Text / audio embedding | — | Packed lookup, dequantization, feature insertion and summation |
+| Text / audio embedding | Audio embedding summation | Packed lookup, dequantization and feature insertion |
 | LFM2 decoder | Projections, MLP, RMSNorm, RoPE, attention, convolution/state updates and INT8 or INT4 vocabulary head | Input preparation and sampling/control |
-| Depthformer | Depth projection, all six transformer layers, selected INT8 codebook head | Codebook lookup, sampling/control |
+| Depthformer | Depth projection, input bias, previous-codebook lookup, all six transformer layers, selected INT8 codebook head | Sampling/control |
 | Audio detokenizer | Q4 projections, RMSNorm, short convolutions, attention products and softmax, RoPE, SwiGLU, embedding averaging and biases | Embedding lookup and history addressing |
 | Audio frontend | — | Resampling and mel spectrogram |
 
 The PC reconstructs the waveform, converts PCM, finds phrase boundaries, captures
 and plays audio, displays text, and saves files. The output path uses batched
-SciPy inverse FFTs and a native overlap-add loop, with cached Hann windows and
+SciPy inverse FFTs and NumPy overlap-add, with cached Hann windows and
 normalization tables. Each spectral frame is processed once. The final
 half-window is flushed before the reply is marked complete.
 The onboard client imports no neural model runtime. Image creation and PL program compilation

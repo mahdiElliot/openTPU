@@ -54,6 +54,14 @@ QCheckBox { spacing:8px; }
 '''
 
 
+class ModelThread(QThread):
+    def run(self):
+        # A Python entry frame keeps its thread state alive throughout Qt's
+        # event loop. A plain QThread creates/deletes one around each slot;
+        # native audio callbacks can then reacquire a retired state on Send.
+        self.exec()
+
+
 class ModelWorker(QObject):
     event = Signal(object)
     ready = Signal(object)
@@ -72,8 +80,11 @@ class ModelWorker(QObject):
     def connect_board(self, address):
         try:
             self.release()
+            settings=dict(on_event=self.event.emit)
+            if getattr(self.options,'client_only',False):
+                settings['allow_recovery']=False
             self.session = VoiceSession(self.options.directory, self.options.source, address,
-                self.options.output_directory, on_event=self.event.emit)
+                self.options.output_directory,**settings)
             self.session.cancel = self.cancel
             profile = self.session.connect()
             self.ready.emit(profile)
@@ -194,7 +205,7 @@ class VoiceWindow(QMainWindow):
         self.timer = QTimer(self)
         self.timer.setInterval(50)
         self.timer.timeout.connect(self._record_tick)
-        self.thread = QThread(self)
+        self.thread = ModelThread(self)
         self.worker = ModelWorker(options, self.cancel)
         self.worker.moveToThread(self.thread)
         self.connect_requested.connect(self.worker.connect_board)
@@ -756,6 +767,10 @@ class VoiceWindow(QMainWindow):
 
 
 def launch(options):
+    # FFT modules and their process-wide cleanup hooks belong to the
+    # main Python thread, before Qt creates the inference/audio threads.
+    from .pc_waveform import prepare
+    prepare()
     stamp = datetime.now().strftime('%Y%m%d_%H%M%S_%f')
     options.output_directory = options.output_directory or options.directory / 'voice_chats' / stamp
     app = QApplication(sys.argv[:1])
@@ -763,18 +778,21 @@ def launch(options):
     window = VoiceWindow(options)
     window.show()
     result = app.exec()
+    # finished can reach the GUI before the native thread's TLS cleanup ends.
+    # wait releases the GIL, allowing that cleanup to complete before shutdown.
+    window.thread.wait()
     return window.exit_code or result
 
 
 def main():
-    from .voice_setup import ADDRESS, local_board_session
-
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--address', default=ADDRESS)
+    parser.add_argument('--address',default='172.16.142.169')
     parser.add_argument('--directory', type=Path, default=DEFAULT_VOICE_OUT)
     parser.add_argument('--source', type=Path, default=DEFAULT_SOURCE)
     parser.add_argument('--output-directory', type=Path)
     parser.add_argument('--prepare-board', action='store_true', help='prepare the local FPGA before opening the UI')
+    parser.add_argument('--client-only',action='store_true',default=sys.platform=='win32',
+                        help='use the running Ethernet service without Vivado/JTAG recovery')
     parser.add_argument('--no-connect', action='store_false', dest='connect', default=True)
     parser.add_argument('--no-autoplay', action='store_true')
     parser.add_argument('--screenshot', type=Path)
@@ -784,7 +802,12 @@ def main():
     parser.add_argument('--quit-after-reply', action='store_true')
     options = parser.parse_args()
     with ExitStack() as stack:
-        if options.prepare_board and options.connect and options.address == ADDRESS:
+        if options.prepare_board and options.client_only:
+            parser.error('--prepare-board and --client-only cannot be used together')
+        if options.prepare_board and options.connect and options.address=='172.16.142.169':
+            if sys.platform!='linux':
+                parser.error('--prepare-board is supported by the Linux development workstation')
+            from .voice_setup import local_board_session
             try:
                 stack.enter_context(local_board_session())
             except (RuntimeError, OSError, subprocess.SubprocessError) as error:

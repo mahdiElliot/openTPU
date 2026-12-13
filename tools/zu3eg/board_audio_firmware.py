@@ -1,6 +1,7 @@
 """Build the Arm speech service against the standalone Ethernet BSP."""
 import json
 import hashlib
+import ipaddress
 import math
 import os
 from pathlib import Path
@@ -131,7 +132,7 @@ def build_firmware(out, profile, workspace):
     from .audio_matmul import TARGET
     MatrixBackend.__init__(backend, isa=True, memory_bytes=1, kernel='resident')
     backend.file = (out/'image.bin').open('r+b')
-    backend.limit, backend.next = 0x70000000, config['image_bytes']
+    backend.limit, backend.next = 0x6d000000, config['image_bytes']
     backend.input_address, backend.output_address = config['input'], config['output']
     source = (out/'graph.c').read_text()
     source = compact_activation_sizes(source)
@@ -165,6 +166,8 @@ def build_firmware(out, profile, workspace):
             out=tensor(backend.output_address, heads, 32), heads=heads)).finish()
         config['rotate'][str(heads)] = backend.program(code)
     tokenizer_data(backend, config, profile)
+    from .board_audio_schedule import append_schedules
+    append_schedules(backend, config)
     config['image_bytes'] = backend.next
     if backend.next >= backend.limit:
         raise MemoryError('Onboard image exceeds DDR')
@@ -192,13 +195,16 @@ def emit_header(out, config):
     lines = ['#ifndef OTPU_BOARD_CONFIG_H', '#define OTPU_BOARD_CONFIG_H', '#include <stdint.h>',
              'typedef struct {uint32_t address, count;} BoardProgram;',
              'typedef struct {uint32_t source,k,n; BoardProgram programs[6];} BoardMatrix;',
-             'typedef struct {int rows,cols,mode,reduced; BoardProgram code,one;} BoardVector;']
+             'typedef struct {int rows; BoardProgram code;} BoardBatch;',
+             'typedef struct {int rows,cols,mode,reduced; BoardProgram code,one; const BoardBatch *batches; int count;} BoardVector;',
+             'typedef struct {uint32_t source; BoardProgram programs[4];} BoardMLP;']
     constants = dict(INPUT=config['input'], OUTPUT=config['output'], IMAGE_BYTES=config['image_bytes'],
         CAPACITY=config['profile']['cache_capacity'], CODEC_FRAMES=config['profile']['codec_frames'],
         LANGUAGE_HIDDEN=config['language_hidden'], LANGUAGE_LOGITS=config['language_logits'],
         DEPTH_BASE=config['depth_base'], DEPTH_HIDDEN=config['depth_hidden'], DEPTH_LOGITS=config['depth_logits'],
         DEPTH_NORMS=config['arrays']['depth_norms'], DEPTH_EMBEDDINGS=config['arrays']['depth_embeddings'],
-        DEPTH_BIAS=config['arrays']['depth_bias'], MEL_FILTERS=config['mel_filters'], ROPE=config['rope'])
+        DEPTH_BIAS=config['arrays']['depth_bias'], MEL_FILTERS=config['mel_filters'], ROPE=config['rope'],
+        STAGING_STRIDE=config['staging_stride'])
     for key, value in config['tokenizer'].items():
         constants['TOKEN_'+key.upper()] = value
     for key, value in config['language_io'].items():
@@ -208,9 +214,13 @@ def emit_header(out, config):
     for key, value in constants.items():
         lines.append(f'#define BOARD_{key} {value}U')
     for name, rows in (('decoder_programs', config['decoder']), ('prefill_programs', config['prefill']),
-                       ('depth_programs', config['depth_programs'])):
+                       ('depth_programs', config['depth_scheduled_programs']),
+                       ('decoder_head_programs',config['decoder_with_head']),
+                       ('prefill_head_programs',config['prefill_with_head']),
+                       ('attention_programs',config['fused_attention']),
+                       ('convolution_programs',config['fused_convolution'])):
         lines.append('static const BoardProgram '+name+'[] = {'+','.join(map(program,rows))+'};')
-    for name, value in (('head_program', config['language_head']), ('depth_projection', config['depth_projection'][0]),
+    for name, value in (('head_program', config['language_head']), ('depth_projection', config['depth_projection_direct']),
                         ('rotate8', config['rotate']['8']), ('rotate16', config['rotate']['16'])):
         lines.append('static const BoardProgram '+name+' = '+program(value)+';')
     lines.append('static const uint32_t state_regions[][2] = {'+','.join('{%dU,%dU}' % tuple(r) for r in config['state'])+'};')
@@ -218,10 +228,16 @@ def emit_header(out, config):
         '{%dU,%dU,%dU,{%s}}' % (m['source'],m['k'],m['n'],','.join(map(program,m['programs'])))
         for m in config['matrices'])+'};')
     modes = {'none': 0, 'scalar': 1, 'column': 2, 'row': 3, 'full': 4}
+    for i,v in enumerate(config['vectors']):
+        lines.append(f'static const BoardBatch vector_batches_{i}[] = {{'+','.join(
+            '{%d,%s}' % (rows,program(code)) for rows,code in v['batches'])+'};')
     lines.append('static const BoardVector vectors[] = {'+','.join(
-        '{%d,%d,%d,%d,%s,%s}' % (v['rows'], 0 if v['key'][0]=='MatMul' else v['key'][1],
-          modes.get(v['key'][2],0), v['key'][0] in ('ReduceMean','Dot'), program(v['code']),program(v['one']))
-        for v in config['vectors'])+'};')
+        '{%d,%d,%d,%d,%s,%s,vector_batches_%d,%d}' % (v['rows'], 0 if v['key'][0]=='MatMul' else v['key'][1],
+          modes.get(v['key'][2],0), v['key'][0] in ('ReduceMean','Dot'), program(v['code']),program(v['one']),i,len(v['batches']))
+        for i,v in enumerate(config['vectors']))+'};')
+    lines.append('static const BoardMLP mlp_programs[] = {'+','.join(
+        '{%dU,{%s}}' % (v['source'],','.join(map(program,v['programs'])))
+        for v in config['fused_mlp'])+'};')
     for i,v in enumerate(config['vectors']):
         key='_'.join(map(str,v['key'])).upper()
         lines.append(f'#define BV_{key} {i}')
@@ -235,12 +251,20 @@ def compile_firmware(out, profile, workspace):
     env.pop('LD_PRELOAD', None)
     tools = ROOT/'tools/zu3eg'
     board = ROOT/'boards/mys-zu3eg/ethernet'
-    identity = hashlib.sha256((board/'audio_board.c').read_bytes()+(board/'monitor.c').read_bytes()
+    identity = hashlib.sha256((board/'main.c').read_bytes()+(board/'platform.c').read_bytes()
+        +(board/'audio_board.c').read_bytes()+(board/'monitor.c').read_bytes()
         +(board/'audio_board.h').read_bytes()+(out/'board_config.h').read_bytes()
         +(out/'graph_board.c').read_bytes()+(tools/'audio_detokenizer.c').read_bytes()).digest()
     firmware_id = int.from_bytes(identity[:4], 'little')
     deployment = json.loads((out/'deployment.json').read_text())
     deployment['firmware_id'] = firmware_id
+    main=(board/'main.c').read_text()
+    def address(name):
+        match=re.search(r'IP4_ADDR\(&'+name+r',\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+)\)',main)
+        if match is None:raise ValueError(f'Missing static IPv4 setting {name}')
+        return '.'.join(match.groups())
+    deployment['network']=dict(board_address=address('ipaddr'),host_address=address('gw'),
+        netmask=address('netmask'),prefix_length=ipaddress.IPv4Network('0.0.0.0/'+address('netmask')).prefixlen,port=8020)
     deployment['default_waveform_reconstruction'] = 'PC'
     placement = deployment.get('execution_placement',{})
     placement['PS'] = [x for x in placement.get('PS',[]) if x not in ('inverse STFT','PCM conversion')]
@@ -255,7 +279,7 @@ def compile_firmware(out, profile, workspace):
         'rms_norm': 'board_rms(y,x,w,rows,width,epsilon);',
         'rotate': 'board_rotate(x,heads,cosine,sine);',
         'convolve': 'board_short_conv(y,projected,previous,weights,rows,position);',
-        'attend': 'board_attention(y,q,k,v,past_keys,past_values,layer->cosine,layer->sine,rows,position);'
+        'attend': 'board_attention(y,q,k,v,past_keys,past_values,layer->q_norm,layer->k_norm,layer->cosine,layer->sine,rows,position);'
     }.items():
         start = re.search(r'static void '+name+r'\(.*?\)\s*\{',detok,re.S)
         end = function_end(detok,start.end()-1)
@@ -273,9 +297,14 @@ def compile_firmware(out, profile, workspace):
         const float mean=1.0f/CODEBOOKS;
         board_vector(BV_MUL_512_SCALAR,frame,&mean,frame,1);
 '''+detok[end:]
-    sw = detok.index('        for (size_t j = 0; j < wide; ++j) {')
-    end = function_end(detok,detok.index('{',sw))
-    detok = detok[:sw]+'        board_swiglu(a,b,rows);\n'+detok[end:]
+    # Fused attention owns Q/K RMSNorm and RoPE. Fused MLP preserves each
+    # original 1024-column activation quantizer and the residual's FP32 order.
+    detok = detok.replace('            rms_norm(q, q, l->q_norm, rows * HIDDEN / HEAD, HEAD, epsilon);\n','')
+    detok = detok.replace('            rms_norm(k, k, l->k_norm, rows * KV / HEAD, HEAD, epsilon);\n','')
+    sw = detok.index('        rms_norm(norm, x, l->ffn_norm, rows, HIDDEN, epsilon);')
+    end = detok.index('        board_vector(BV_ADD_512_FULL,norm,x,x,rows);',sw)
+    end += len('        board_vector(BV_ADD_512_FULL,norm,x,x,rows);')
+    detok = detok[:sw]+'        board_mlp(x,l->w1.weights,rows);'+detok[end:]
     detok = re.sub(r'    for \(int row = 0; row < rows; \+\+row\)\n        for \(int j = 0; j < FEATURES; \+\+j\)\n            output\[row \* FEATURES \+ j\] \+= P\(lin_bias\)\[j\];',
         '    board_vector(BV_ADD_1282_COLUMN,output,P(lin_bias),output,rows);',detok)
     (out/'audio_detokenizer.c').write_text(detok)

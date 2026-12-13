@@ -159,9 +159,9 @@ int main()
 	netmask.addr = 0;
 #else
 	/* initialize IP addresses to be used */
-	IP4_ADDR(&ipaddr,  192, 168, 200,  2);
+	IP4_ADDR(&ipaddr,  172, 16, 142, 169);
 	IP4_ADDR(&netmask, 255, 255, 255,  0);
-	IP4_ADDR(&gw,      192, 168, 200,  1);
+	IP4_ADDR(&gw,      172, 16, 142, 168);
 #endif
 #endif
 	print_app_header();
@@ -219,9 +219,9 @@ int main()
 		if ((echo_netif->ip_addr.addr) == 0) {
 			xil_printf("DHCP Timeout\r\n");
 			xil_printf("Configuring default IP of 192.168.1.10\r\n");
-			IP4_ADDR(&(echo_netif->ip_addr),  192, 168, 200,  2);
+			IP4_ADDR(&(echo_netif->ip_addr),  172, 16, 142, 169);
 			IP4_ADDR(&(echo_netif->netmask), 255, 255, 255,  0);
-			IP4_ADDR(&(echo_netif->gw),      192, 168, 200,  1);
+			IP4_ADDR(&(echo_netif->gw),      172, 16, 142, 168);
 		}
 	}
 

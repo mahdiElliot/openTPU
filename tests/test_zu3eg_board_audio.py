@@ -111,6 +111,25 @@ def test_board_client_assembles_network_fragments_into_complete_phrases(tmp_path
     assert [x['text'] for x in speech]==['Hello','Hello world']
 
 
+def test_synthesis_schedule_preserves_the_stream_flag_and_other_request_fields(tmp_path):
+    from tools.zu3eg.board_audio import BoardVoiceSession
+    incoming=iter([(4,json.dumps(dict(audio_frames=0,wall_seconds=0.)).encode())])
+    payloads=[]
+    class Link:
+        def write(self,address,data):payloads.append(bytes(data))
+        def request(self,op,*args):
+            if op==22:return b''
+            kind,payload=next(incoming)
+            return struct.pack('<2I',kind,len(payload))+payload
+    session=BoardVoiceSession(output_directory=tmp_path)
+    session.link=Link()
+    session.reply(prompt='Hello',stream_audio=True,synthesis_batch_frames=4,synthesis_first_frames=8)
+    fields=struct.unpack_from('<8I',payloads[0])
+    assert fields[5]==1|(4<<8)|(8<<16)
+    assert fields[4]==768 and fields[6]==42
+    assert payloads[0][32:]==b'Hello\0'
+
+
 def test_input_audio_keeps_resampling_and_channel_mixing_on_arm(tmp_path):
     wavfile=pytest.importorskip('scipy.io.wavfile')
     from tools.zu3eg.board_audio import recording_payload

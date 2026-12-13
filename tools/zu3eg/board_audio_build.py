@@ -40,7 +40,8 @@ def function_end(text, opening):
 class ImageBackend(MatrixBackend):
     def __init__(self, path):
         super().__init__(isa=True, memory_bytes=1, kernel='resident')
-        self.limit = 0x70000000
+        # Physical 0x7d000000 and above belongs to incoming media requests.
+        self.limit = 0x6d000000
         self.file = path.open('w+b')
 
     def write(self, address, value):

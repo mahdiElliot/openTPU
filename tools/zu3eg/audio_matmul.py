@@ -146,7 +146,7 @@ class Matrix:
 class MatrixBackend:
     """One exclusive Ethernet connection and a bounded resident weight cache."""
 
-    def __init__(self, address='192.168.200.2', *, isa=False, memory_bytes=64 << 20, kernel=None):
+    def __init__(self, address='172.16.142.169', *, isa=False, memory_bytes=64 << 20, kernel=None):
         self.cfg = T.config(TARGET)
         self.device_lock = threading.RLock()
         self.device_queue = threading.Condition()

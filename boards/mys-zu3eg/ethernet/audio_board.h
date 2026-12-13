@@ -10,8 +10,9 @@ void board_rms(float *,const float *,const float *,int,int,float);
 void board_rotate(float *,int,const float *,const float *);
 void board_short_conv(float *,const float *,float [2][512],const float *,int,int);
 void board_attention(float *,float *,float *,const float *,float [30][256],float [30][256],
-                     const float *,const float *,int,int);
-void board_swiglu(float *,const float *,int);
+                     const float *,const float *,const float *,const float *,int,int);
+void board_mlp(float *,const void *,int);
+void board_pl_invalidate(void);
 void board_memory_error(void);
 int board_audio_command(uint32_t, uint32_t, uint32_t, void **, uint32_t *);
 void board_audio_tick(void);

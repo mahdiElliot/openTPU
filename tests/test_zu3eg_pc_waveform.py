@@ -5,7 +5,64 @@ import pytest
 pytest.importorskip('scipy')
 
 from tools.zu3eg.audio_synthesis import reconstruct
-from tools.zu3eg.pc_waveform import WaveformReconstructor
+from tools.zu3eg.pc_waveform import WaveformReconstructor,_phrase_end,prepare
+
+
+def test_waveform_path_runs_without_a_compiler_or_custom_shared_library(monkeypatch):
+    import ctypes
+    import subprocess
+    def forbidden(*args,**kwargs):
+        pytest.fail('Waveform reconstruction requested a compiler or shared library')
+    monkeypatch.setattr(subprocess,'run',forbidden)
+    monkeypatch.setattr(ctypes,'CDLL',forbidden)
+    prepare()
+    renderer=WaveformReconstructor()
+    values=np.zeros((12,1282),np.float32)
+    values[:,:641]=-7
+    renderer.append(0,values[:6])
+    renderer.append(6,values[6:])
+    renderer.take_phrase()
+    renderer.finish(12)
+    assert len(renderer.take_phrase(final=True))==12*320*2
+
+
+def scalar_phrase_reference(pcm,start,end):
+    import math
+    first_active=end;voiced=quiet_start=0;boundary=start
+    windows=range(start,end-479,480)
+    maximum=max((math.sqrt(sum(float(x)*float(x) for x in pcm[at:at+480])/480)
+                 for at in windows),default=0)
+    threshold=min(196.,maximum*.04)
+    for at in windows:
+        values=pcm[at:at+480]
+        rms=math.sqrt(sum(float(x)*float(x) for x in values)/480)
+        quiet=rms<=threshold and max(abs(int(x)) for x in values)<=786
+        if quiet:
+            if not quiet_start:quiet_start=at+1
+            left=quiet_start-1
+            if at+480-left>=17*480 and left>=first_active+32*480 and voiced>=12:
+                boundary=left+(at+480-left)//2
+        else:
+            if first_active==end:first_active=at
+            voiced+=1;quiet_start=0
+    return boundary
+
+
+@pytest.mark.parametrize('start',[0,120,240,480])
+def test_python_phrase_rule_matches_previous_pcm_rule_including_offset_windows(start):
+    rng=np.random.default_rng(62)
+    examples=[np.zeros(100*480,np.int16),np.full(100*480,-32768,np.int16),
+              rng.integers(-32768,32768,100*480,dtype=np.int16)]
+    levels=[12000]*36+[0]*17+[10000]*14+[0]*21+[100]*24+[0]*22
+    examples.append(np.repeat(np.asarray(levels,np.int16),480))
+    for samples in examples:
+        for end in [start,start+48*480,len(samples)-13,len(samples)]:
+            assert _phrase_end(samples,start,end)==scalar_phrase_reference(samples,start,end)
+
+
+def test_phrase_midpoint_can_fall_halfway_between_level_windows():
+    samples=np.repeat(np.array([12000]*36+[0]*17,np.int16),480)
+    assert _phrase_end(samples,0,len(samples))==36*480+17*240
 
 
 @pytest.mark.parametrize('rows,parts', [(1,1),(2,1),(6,1),(48,12),(126,12),(1968,12),(3000,12)])

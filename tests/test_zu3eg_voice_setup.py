@@ -34,7 +34,7 @@ def test_repair_preserves_an_active_profile_or_creates_a_temporary_one(monkeypat
     setup.ensure_wired_route('fpga0')
     if connection:
         assert calls == [('nmcli', '-w', '8', 'device', 'modify', 'fpga0',
-                          '+ipv4.addresses', '192.168.200.1/24')]
+                          '+ipv4.addresses', setup.HOST_ADDRESS+'/24')]
     else:
         assert 'save' in calls[0] and calls[0][calls[0].index('save') + 1] == 'no'
         assert calls[0][calls[0].index('ipv4.never-default') + 1] == 'yes'

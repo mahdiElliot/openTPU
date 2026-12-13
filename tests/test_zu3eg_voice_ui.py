@@ -362,3 +362,113 @@ def test_ui_import_keeps_transformers_compatible():
         capture_output=True, text=True, timeout=60)
     assert result.returncode == 0, result.stderr
     assert 'IMPORT_OK' in result.stdout
+
+
+def test_worker_requests_and_gui_updates_keep_their_thread_affinity(window, ui, monkeypatch):
+    _,app=ui
+    main_thread=threading.get_ident()
+    requests,updates=[],[]
+    window.worker.result.disconnect(window._complete)
+    monkeypatch.setattr(window.status,'setText',lambda text:updates.append((threading.get_ident(),text)))
+    class Session:
+        def reply(self,**request):
+            requests.append(threading.get_ident())
+            window.worker.event.emit({'kind':'status','message':'Worker status'})
+            return {}
+        def close(self):pass
+    window.worker.session=Session()
+    window.reply_requested.emit({})
+    deadline=time.monotonic()+5
+    while not updates and time.monotonic()<deadline:
+        app.processEvents()
+        time.sleep(.001)
+    assert requests and requests[0]!=main_thread
+    assert updates==[(main_thread,'Worker status')]
+
+
+def test_native_audio_jobs_reuse_one_python_thread_state(window, ui):
+    import ctypes
+    import numpy as np
+    fft=pytest.importorskip('scipy.fft')
+    _,app=ui
+    get_state=ctypes.pythonapi.PyThreadState_Get
+    get_state.restype=ctypes.c_void_p
+    get_id=ctypes.pythonapi.PyThreadState_GetID
+    get_id.argtypes=[ctypes.c_void_p]
+    get_id.restype=ctypes.c_uint64
+    states=[]
+    window.worker.result.disconnect(window._complete)
+    class Session:
+        def reply(self,**request):
+            states.append(get_id(get_state()))
+            fft.irfft(np.zeros((6,641),np.complex128),n=1280,workers=2)
+            return {}
+        def close(self):pass
+    window.worker.session=Session()
+    for count in (1,2,3):
+        window.reply_requested.emit({})
+        deadline=time.monotonic()+5
+        while len(states)<count and time.monotonic()<deadline:
+            app.processEvents()
+            time.sleep(.001)
+        assert len(states)==count
+        # Let the slot return to Qt before dispatching the next native job.
+        time.sleep(.03)
+        app.processEvents()
+    assert len(set(states))==1
+
+
+def test_launch_with_native_audio_exits_after_two_worker_requests(ui,tmp_path):
+    script=r'''
+import sys,wave
+from pathlib import Path
+import numpy as np
+from tools.zu3eg import voice_ui as ui
+from tools.zu3eg.pc_waveform import WaveformReconstructor
+class AudioOutput(ui.QObject):
+    def setVolume(self,value):pass
+    def setDevice(self,value):pass
+class Player(ui.QObject):
+    errorOccurred=ui.Signal(object)
+    def setAudioOutput(self,value):pass
+    def stop(self):pass
+def no_devices(self):self.inputs=[];self.outputs=[]
+ui.QAudioOutput=AudioOutput
+ui.QMediaPlayer=Player
+ui.VoiceWindow._devices=no_devices
+root=Path(sys.argv[1])
+input=root/'input.wav'
+with wave.open(str(input),'wb') as stream:
+    stream.setparams((1,2,24000,0,'NONE','not compressed'))
+    stream.writeframes(bytes(4800))
+class Session:
+    def __init__(self,*args,on_event):
+        self.root=Path(args[3]);self.event=on_event;self.model=None;self.count=0
+    def connect(self):return {'mel_frames':512}
+    def reply(self,**request):
+        self.count+=1
+        renderer=WaveformReconstructor()
+        features=np.zeros((6,1282),np.float32)
+        features[:,:641]=-9
+        renderer.append(0,features);renderer.finish(6)
+        self.root.mkdir(parents=True,exist_ok=True)
+        output=self.root/f'reply_{self.count}.wav'
+        with wave.open(str(output),'wb') as stream:
+            stream.setparams((1,2,24000,0,'NONE','not compressed'))
+            stream.writeframes(renderer.pcm[:renderer.samples].tobytes())
+        self.event({'kind':'text','text':'Hello.'})
+        return dict(text='Hello.',output_audio=str(output),wall_seconds=.01,
+                    output_audio_seconds=.08,turn_complete=True)
+    def clear(self):pass
+    def close(self):pass
+ui.VoiceSession=Session
+sys.argv=['voice_ui','--no-autoplay','--smoke-test',str(input),
+          '--smoke-followup','Again','--quit-after-reply',
+          '--output-directory',str(root/'output')]
+ui.main()
+'''
+    result=subprocess.run([sys.executable,'-X','faulthandler','-c',script,str(tmp_path)],
+        capture_output=True,text=True,timeout=25,
+        env={**os.environ,'QT_QPA_PLATFORM':'offscreen','OPENBLAS_NUM_THREADS':'1'})
+    assert result.returncode==0,result.stdout+'\n'+result.stderr
+    assert result.stdout.count('VOICE_UI_REPLY ')==2

@@ -1,7 +1,8 @@
 # Qwen3.5-0.8B on MYS-ZU3EG K2: 64 × 2 PEs at 200 MHz
 
 This guide reproduces the best measured **64 × 2 PE** deployment on the
-**MYIR MYS-ZU3EG K2, 2 GiB PS DDR4**, part **`xczu3eg-sfvc784-1-i`**.
+**MYIR FZ3B / MYS-ZU3EG-8E4D K2, 4 GiB PS DDR4**, part
+**`xczu3eg-sfvc784-1-i`**. The accelerator addresses the lower 2-GiB DDR window.
 The benchmark uses **128 prompt tokens, 16 decode steps, int4 decoder weights,
 and an int8 LM head**. JTAG programs PL and boots the bare-metal Arm Ethernet
 monitor; inputs, programs, model loading, outputs and run control use Ethernet.
@@ -84,7 +85,7 @@ Every PE uses one DSP; the 128 PE DSPs and 128 auxiliary DSPs total 256.
 ## 2. Clocks, DDR ownership and boot prerequisite
 
 ```text
-Board boot firmware initializes the PS DDR controller and 2 GiB DDR.
+Board boot firmware initializes the PS DDR controller and 4 GiB DDR.
 PS PL0: 100 MHz (existing RPLL 800 MHz / 8)
   ├── Clock Wizard / MMCM → core 200 MHz → compute, control, DDR bridge
   └── Clock Wizard / MMCM → HP AXI 332.8125 MHz

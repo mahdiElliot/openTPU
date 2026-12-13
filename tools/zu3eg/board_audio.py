@@ -5,6 +5,7 @@ import argparse
 from contextlib import contextmanager
 from datetime import datetime
 import json
+import os
 from pathlib import Path
 import struct
 import threading
@@ -14,8 +15,6 @@ import numpy as np
 
 from .build_audio import DEFAULT_SOURCE, DEFAULT_VOICE_OUT
 from .build_audio import ROOT
-from .build_ethernet import DEFAULT_WORKSPACE
-from .boot_ethernet import boot
 from .ethernet import Ethernet
 from .jtag import DDR_BASE, Jtag
 from .voice_session import ReplyCancelled, VOICE_REPLY_STEPS
@@ -24,9 +23,12 @@ REQUEST_ADDRESS = 0x7d000000
 DEFAULT_BOARD_OUT = ROOT / 'build/zu3eg/lfm_board'
 
 
-def ensure_board_runtime(directory=DEFAULT_BOARD_OUT, address='192.168.200.2', progress=print):
+def ensure_board_runtime(directory=DEFAULT_BOARD_OUT,address='172.16.142.169',progress=print,
+                         allow_recovery=None):
     """Load prepared data and the Arm service. This step performs no inference."""
     directory = Path(directory)
+    if allow_recovery is None:
+        allow_recovery=os.name!='nt'
     config = json.loads((directory / 'deployment.json').read_text())
     if (directory / 'image.bin').stat().st_size != config['image_bytes']:
         raise RuntimeError('The prepared board image size differs from its deployment manifest')
@@ -45,6 +47,11 @@ def ensure_board_runtime(directory=DEFAULT_BOARD_OUT, address='192.168.200.2', p
         if link:
             link.close()
     if not state or state[0] != config['image_bytes'] or state[2] != config['firmware_id']:
+        if not allow_recovery:
+            reason='The FPGA Ethernet audio service is unavailable' if not state else 'The FPGA firmware differs from the copied deployment'
+            raise ConnectionError(reason+'. Boot the board with the matching FPGA design and Arm firmware. '
+                'This Ethernet client does not use Vivado/JTAG recovery.')
+        from .boot_ethernet import boot
         workspace = directory / 'firmware'
         elf = workspace / 'monitor/Debug/monitor.elf'
         elf.parent.mkdir(parents=True, exist_ok=True)
@@ -103,8 +110,8 @@ def recording_payload(path):
 
 class BoardVoiceSession:
     """Recordings and text enter the board; text and PCM leave it."""
-    def __init__(self, directory=DEFAULT_VOICE_OUT, source=DEFAULT_SOURCE, address='192.168.200.2',
-                 output_directory=None, on_event=None):
+    def __init__(self, directory=DEFAULT_VOICE_OUT, source=DEFAULT_SOURCE, address='172.16.142.169',
+                 output_directory=None,on_event=None,*,allow_recovery=None):
         self.address = address
         self.output_directory = Path(output_directory or Path(directory) / 'voice_chats' /
                                      datetime.now().strftime('%Y%m%d_%H%M%S_%f'))
@@ -113,11 +120,15 @@ class BoardVoiceSession:
         self.link = None
         self.sequence = 0
         self.model = None
+        self.allow_recovery=allow_recovery
 
     def connect(self):
         self.on_event(dict(kind='status', message='Loading inference onto the board…'))
-        config = ensure_board_runtime(address=self.address,
-            progress=lambda text: self.on_event(dict(kind='status', message=text)))
+        settings=dict(address=self.address,
+            progress=lambda text:self.on_event(dict(kind='status',message=text)))
+        if self.allow_recovery is not None:
+            settings['allow_recovery']=self.allow_recovery
+        config=ensure_board_runtime(**settings)
         self.link = Ethernet(self.address, read_idle_timeout=10)
         self.clear()
         from .pc_waveform import prepare
@@ -125,18 +136,22 @@ class BoardVoiceSession:
         return config['profile']
 
     def reply(self, audio=None, prompt='', max_new=VOICE_REPLY_STEPS, stream_audio=False,
-              two_word_voice=False, time_words=False, waveform_reconstruction='pc'):
+              two_word_voice=False, time_words=False, waveform_reconstruction='pc',
+              synthesis_batch_frames=0,synthesis_first_frames=0):
         if self.link is None:
             raise RuntimeError('Connect to the FPGA first')
         if two_word_voice:
             raise ValueError('The onboard runtime uses the model’s native LFM voice.')
         if waveform_reconstruction not in ('pc','arm'):
             raise ValueError('Waveform reconstruction must run on pc or arm')
+        if not 0<=synthesis_batch_frames<=255 or not 0<=synthesis_first_frames<=255:
+            raise ValueError('Synthesis batches must contain 0..255 codec frames')
         samples, rate, count, audio_format = recording_payload(audio)
         if waveform_reconstruction == 'pc':
             audio_format |= 1 << 24
         text = prompt.encode('utf-8') + b'\0'
-        payload = struct.pack('<8I', 0x4c464d31, rate, count, len(text), max_new, stream_audio, 42, audio_format)
+        streaming=int(bool(stream_audio))|(synthesis_batch_frames<<8)|(synthesis_first_frames<<16)
+        payload = struct.pack('<8I', 0x4c464d31, rate, count, len(text), max_new, streaming, 42, audio_format)
         payload += text + samples
         for offset in range(0,len(payload),8 << 20):
             self.link.write(REQUEST_ADDRESS+offset,memoryview(payload)[offset:offset+(8 << 20)])
@@ -275,7 +290,7 @@ def main():
     parser.add_argument('--max-new', type=int, default=768)
     parser.add_argument('--out', type=Path, default=DEFAULT_BOARD_OUT/'validation')
     parser.add_argument('--output', type=Path)
-    parser.add_argument('--address', default='192.168.200.2')
+    parser.add_argument('--address', default='172.16.142.169')
     args = parser.parse_args()
     session = BoardVoiceSession(address=args.address, output_directory=args.out,
         on_event=lambda event: print(event if event['kind']!='speech' else {'kind':'speech'}, flush=True))

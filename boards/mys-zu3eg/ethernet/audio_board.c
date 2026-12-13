@@ -32,6 +32,7 @@ static unsigned event_head, event_tail;
 static unsigned char response_buffer[EVENT_BYTES + 16];
 static uint32_t response_words[16];
 static XTime request_started;
+static unsigned synthesis_batch_frames,synthesis_first_frames;
 
 static void fail_runtime(const char *message) {
     if (!runtime_error) snprintf(error_text,sizeof(error_text),"%s",message);
@@ -52,8 +53,20 @@ static void publish(uint32_t kind,const void *data,uint32_t size) {
 
 static void status_text(const char *text) { publish(1,text,strlen(text)); }
 
-static int execute_pl(BoardProgram code) {
+static BoardProgram loaded_program;
+static uint32_t loaded_argument=UINT32_MAX;
+static int pl_running;
+static XTime pl_started;
+static uint64_t program_loads, program_reuses, program_load_ticks, overlapped_batches;
+
+void board_pl_invalidate(void) {
+    loaded_program=(BoardProgram){0,0};
+    loaded_argument=UINT32_MAX;
+}
+
+static int pl_begin(BoardProgram code,uint32_t io_offset) {
     if (runtime_error || cancelled) return -1;
+    if(pl_running){fail_runtime("PL scheduling overlap on the same engine");return -1;}
     XTime begin,now;
     XTime_GetTime(&begin);
     Xil_Out32(CONTROL+8,4);
@@ -62,27 +75,47 @@ static int execute_pl(BoardProgram code) {
         XTime_GetTime(&now);
         if (now-begin>COUNTS_PER_SECOND*5) {fail_runtime("PL did not stop");return -1;}
     }
-    Xil_Out32(CONTROL+16,code.address); Xil_Out32(CONTROL+20,code.count);
-    Xil_Out32(CONTROL+8,2);
-    while (Xil_In32(CONTROL+12)&4) {
-        board_network_poll();
-        XTime_GetTime(&now);
-        if (now-begin>COUNTS_PER_SECOND*5) {fail_runtime("PL program load timed out");return -1;}
+    if(code.address!=loaded_program.address || code.count!=loaded_program.count) {
+        Xil_Out32(CONTROL+16,code.address); Xil_Out32(CONTROL+20,code.count);
+        Xil_Out32(CONTROL+8,2);
+        while (Xil_In32(CONTROL+12)&4) {
+            board_network_poll();
+            XTime_GetTime(&now);
+            if (now-begin>COUNTS_PER_SECOND*5) {fail_runtime("PL program load timed out");return -1;}
+        }
+        loaded_program=code;++program_loads;
+    } else ++program_reuses;
+    if(loaded_argument==UINT32_MAX) {
+        for(unsigned k=0;k<7;++k)Xil_Out32(CONTROL+0x60+4*k,0);
     }
+    if(loaded_argument!=io_offset)Xil_Out32(CONTROL+0x7c,io_offset);
+    loaded_argument=io_offset;
+    XTime_GetTime(&now);program_load_ticks+=now-begin;
+    pl_started=now;pl_running=1;
     Xil_Out32(CONTROL+8,5);
+    return 0;
+}
+
+static int pl_wait(void) {
+    if(!pl_running)return runtime_error?-1:0;
+    XTime now;
     for (;;) {
         uint32_t state=Xil_In32(CONTROL+12);
         if (state&0x112) {fail_runtime("PL execution error");break;}
         if ((state&9)==9) {
             device_cycles+=(uint64_t)Xil_In32(CONTROL+24)|((uint64_t)Xil_In32(CONTROL+28)<<32);
-            ++device_runs; Xil_Out32(CONTROL+8,0); return 0;
+            ++device_runs; Xil_Out32(CONTROL+8,0); pl_running=0;return 0;
         }
         board_network_poll();
         XTime_GetTime(&now);
-        if (cancelled || now-begin>COUNTS_PER_SECOND*10) {fail_runtime("PL execution timed out");break;}
+        if (cancelled || now-pl_started>COUNTS_PER_SECOND*10) {fail_runtime("PL execution timed out");break;}
     }
-    Xil_Out32(CONTROL+8,0);
+    Xil_Out32(CONTROL+8,0);pl_running=0;board_pl_invalidate();
     return -1;
+}
+
+static int execute_pl(BoardProgram code) {
+    return pl_begin(code,0)?-1:pl_wait();
 }
 
 static void put_shared(uint32_t address,const void *input,size_t bytes) {
@@ -95,7 +128,9 @@ void board_vector(int index,const float *a,const float *b,float *out,int rows) {
     const BoardVector *v=&vectors[index];
     int outcols=v->reduced?1:v->cols;
     for (int first=0;first<rows;) {
-        int count=rows-first>=v->rows?v->rows:1;
+        const BoardBatch *batch=&v->batches[v->count-1];
+        while(batch->rows>rows-first)--batch;
+        int count=batch->rows;
         if (runtime_error) {memset(out,0,(size_t)rows*outcols*4);return;}
         put_shared(BOARD_INPUT,a+(size_t)first*v->cols,(size_t)count*v->cols*4);
         if (v->mode) {
@@ -103,7 +138,7 @@ void board_vector(int index,const float *a,const float *b,float *out,int rows) {
             int size=v->mode==1?1:v->mode==2?v->cols:v->mode==3?count:count*v->cols;
             put_shared(BOARD_INPUT+(256<<10),b+offset,(size_t)size*4);
         }
-        if (execute_pl(count==v->rows?v->code:v->one)) return;
+        if (execute_pl(batch->code)) return;
         Xil_DCacheInvalidateRange(SHARED+BOARD_OUTPUT,(size_t)count*outcols*4);
         memcpy(out+(size_t)first*outcols,PTR(void,BOARD_OUTPUT),(size_t)count*outcols*4);
         first+=count;
@@ -134,19 +169,40 @@ static const BoardMatrix *find_matrix(const void *weights) {
     return NULL;
 }
 
-static int project_native(float *out,const float *input,const BoardMatrix *w,int rows,int k,int n) {
-    if (!w || k>w->k || n>w->n) return -1;
-    float *scratch=PTR(float,BOARD_INPUT);
-    for (int first=0;first<rows;first+=6) {
-        int count=rows-first<6?rows-first:6;
+static void prepare_projection(const float *input,const BoardMatrix *w,int first,int count,int k,unsigned slot) {
+        float *scratch=PTR(float,BOARD_INPUT+slot*BOARD_STAGING_STRIDE);
         Xil_DCacheInvalidateRange((uintptr_t)scratch,(size_t)count*w->k*4);
-        memset(scratch,0,(size_t)count*w->k*4);
-        for(int r=0;r<count;++r) memcpy(scratch+r*w->k,input+(size_t)(first+r)*k,(size_t)k*4);
+        for(int r=0;r<count;++r) {
+            memcpy(scratch+r*w->k,input+(size_t)(first+r)*k,(size_t)k*4);
+            if(k<w->k)memset(scratch+r*w->k+k,0,(size_t)(w->k-k)*4);
+        }
         Xil_DCacheFlushRange((uintptr_t)scratch,(size_t)count*w->k*4);
-        if(execute_pl(w->programs[count-1])) return -1;
-        Xil_DCacheInvalidateRange(SHARED+BOARD_OUTPUT,(size_t)count*w->n*4);
-        for(int r=0;r<count;++r) memcpy(out+(size_t)(first+r)*n,PTR(float,BOARD_OUTPUT)+r*w->n,(size_t)n*4);
+}
+
+static void consume_projection(float *out,const BoardMatrix *w,int first,int count,int n,unsigned slot) {
+        uint32_t address=BOARD_OUTPUT+slot*BOARD_STAGING_STRIDE;
+        Xil_DCacheInvalidateRange(SHARED+address,(size_t)count*w->n*4);
+        for(int r=0;r<count;++r)memcpy(out+(size_t)(first+r)*n,PTR(float,address)+r*w->n,(size_t)n*4);
+}
+
+static int project_native(float *out,const float *input,const BoardMatrix *w,int rows,int k,int n) {
+    if (!w || k>w->k || n>w->n || rows<1) return -1;
+    int first=0,count=rows<6?rows:6;
+    unsigned slot=0;
+    prepare_projection(input,w,first,count,k,slot);
+    if(pl_begin(w->programs[count-1],0))return -1;
+    while(first+count<rows) {
+        int next_first=first+count,next_count=rows-next_first<6?rows-next_first:6;
+        unsigned next_slot=1-slot;
+        prepare_projection(input,w,next_first,next_count,k,next_slot);
+        if(pl_wait())return -1;
+        if(pl_begin(w->programs[next_count-1],next_slot*BOARD_STAGING_STRIDE))return -1;
+        consume_projection(out,w,first,count,n,slot);
+        ++overlapped_batches;
+        first=next_first;count=next_count;slot=next_slot;
     }
+    if(pl_wait())return -1;
+    consume_projection(out,w,first,count,n,slot);
     return 0;
 }
 
@@ -230,54 +286,64 @@ void board_rotate(float *x,int heads,const float *cosine,const float *sine) {
 
 void board_short_conv(float *out,const float *p,float previous[2][512],const float *w,int rows,int position) {
     (void)position;
-    float update[512],part[3][512],weight[512];
-    for(int r=0;r<rows;++r) {
-        const float *q=p+r*1536;
-        board_vector(BV_MUL_512_FULL,q,q+1024,update,1);
-        for(int tap=0;tap<3;++tap) {
-            for(int j=0;j<512;++j)weight[j]=w[j*3+tap];
-            board_vector(BV_MUL_512_COLUMN,tap==2?update:previous[tap],weight,part[tap],1);
-        }
-        board_vector(BV_ADD_512_FULL,part[0],part[1],part[0],1);
-        board_vector(BV_ADD_512_FULL,part[0],part[2],part[0],1);
-        board_vector(BV_MUL_512_FULL,part[0],q+512,out+r*512,1);
-        memcpy(previous[0],previous[1],sizeof(previous[0]));
-        memcpy(previous[1],update,sizeof(update));
+    float taps[3][512];
+    for(int t=0;t<3;++t)for(int j=0;j<512;++j)taps[t][j]=w[j*3+t];
+    put_shared(BOARD_INPUT+65536,previous,2*512*4);
+    put_shared(BOARD_INPUT+131072,taps,sizeof(taps));
+    for(int first=0;first<rows;) {
+        int remaining=rows-first,index=remaining>=6?3:remaining>=4?2:remaining>=2?1:0;
+        int count=(int[]){1,2,4,6}[index];
+        put_shared(BOARD_INPUT,p+(size_t)first*1536,(size_t)count*1536*4);
+        if(execute_pl(convolution_programs[index]))return;
+        Xil_DCacheInvalidateRange(SHARED+BOARD_OUTPUT,(size_t)count*512*4);
+        memcpy(out+(size_t)first*512,PTR(void,BOARD_OUTPUT),(size_t)count*512*4);
+        first+=count;
     }
+    Xil_DCacheInvalidateRange(SHARED+BOARD_INPUT+65536,2*512*4);
+    memcpy(previous,PTR(void,BOARD_INPUT+65536),2*512*4);
 }
 
 void board_attention(float *y,float *q,float *k,const float *v,float pk[30][256],float pv[30][256],
-    const float *cosine,const float *sine,int rows,int position) {
-    float keys[32*30],values[30*32],scores[2*30],result[2*32];
-    const float factor=.1767766922712326f;
+    const float *q_gamma,const float *k_gamma,const float *cosine,const float *sine,int rows,int position) {
+    float keys[8][30][32],values[8][32][30];
+    put_shared(BOARD_INPUT+196608,q_gamma,128);
+    put_shared(BOARD_INPUT+196736,k_gamma,128);
     for(int r=0;r<rows;++r) {
         int pos=position+r, first=pos>=30?pos-29:0, count=pos-first+1;
-        board_rotate(q+r*512,16,cosine+pos*32,sine+pos*32);
-        board_rotate(k+r*256,8,cosine+pos*32,sine+pos*32);
-        memcpy(pk[pos%30],k+r*256,256*4);memcpy(pv[pos%30],v+r*256,256*4);
-        for(int h=0;h<8;++h) {
-            for(int j=0;j<30;++j)for(int d=0;d<32;++d) {
-                keys[d*30+j]=j<count?pk[(first+j)%30][h*32+d]:0;
-                values[j*32+d]=j<count?pv[(first+j)%30][h*32+d]:0;
-            }
-            board_float_matmul(BV_MATMUL_2_32_30,q+r*512+h*64,keys,scores,1,2,32,30);
-            /* Scale and mask the padded attention window before its softmax. */
-            board_vector(BV_MUL_30_SCALAR,scores,&factor,scores,2);
-            for(int i=0;i<2;++i)for(int j=count;j<30;++j)scores[i*30+j]=-INFINITY;
-            board_vector(BV_SOFTMAX_30_NONE,scores,NULL,scores,2);
-            board_float_matmul(BV_MATMUL_2_30_32,scores,values,result,1,2,30,32);
-            memcpy(y+r*512+h*64,result,sizeof(result));
+        memcpy(pv[pos%30],v+r*256,256*4);
+        for(int h=0;h<8;++h)for(int j=0;j<30;++j)for(int d=0;d<32;++d) {
+            keys[h][j][d]=j<count-1?pk[(first+j)%30][h*32+d]:0;
+            values[h][d][j]=j<count?pv[(first+j)%30][h*32+d]:0;
         }
+        put_shared(BOARD_INPUT,q+r*512,512*4);
+        put_shared(BOARD_INPUT+2048,k+r*256,256*4);
+        put_shared(BOARD_INPUT+65536,keys,sizeof(keys));
+        put_shared(BOARD_INPUT+131072,values,sizeof(values));
+        put_shared(BOARD_INPUT+196864,cosine+pos*32,64);
+        put_shared(BOARD_INPUT+196992,sine+pos*32,64);
+        if(execute_pl(attention_programs[count-1]))return;
+        Xil_DCacheInvalidateRange(SHARED+BOARD_OUTPUT,512*4);
+        Xil_DCacheInvalidateRange(SHARED+BOARD_OUTPUT+4096,256*4);
+        memcpy(y+r*512,PTR(void,BOARD_OUTPUT),512*4);
+        memcpy(pk[pos%30],PTR(void,BOARD_OUTPUT+4096),256*4);
     }
 }
 
-void board_swiglu(float *a,const float *b,int rows) {
-    float *sigmoid=malloc((size_t)rows*2304*4);
-    if(!sigmoid){fail_runtime("SwiGLU scratch failed");return;}
-    board_vector(BV_SIGMOID_2304_NONE,a,NULL,sigmoid,rows);
-    board_vector(BV_MUL_2304_FULL,a,sigmoid,a,rows);
-    board_vector(BV_MUL_2304_FULL,a,b,a,rows);
-    free(sigmoid);
+void board_mlp(float *x,const void *gate_weights,int rows) {
+    uintptr_t source=(uintptr_t)gate_weights-SHARED;
+    const BoardMLP *mlp=NULL;
+    for(unsigned j=0;j<ARRAY_LEN(mlp_programs);++j)
+        if(mlp_programs[j].source==source){mlp=&mlp_programs[j];break;}
+    if(!mlp){fail_runtime("Speech MLP has no fused PL program");return;}
+    for(int first=0;first<rows;) {
+        int remaining=rows-first,index=remaining>=6?3:remaining>=4?2:remaining>=2?1:0;
+        int count=(int[]){1,2,4,6}[index];
+        put_shared(BOARD_INPUT,x+(size_t)first*512,(size_t)count*512*4);
+        if(execute_pl(mlp->programs[index]))return;
+        Xil_DCacheInvalidateRange(SHARED+BOARD_OUTPUT,(size_t)count*512*4);
+        memcpy(x+(size_t)first*512,PTR(void,BOARD_OUTPUT),(size_t)count*512*4);
+        first+=count;
+    }
 }
 
 /* The remaining routines perform audio transforms, byte tokenization, tensor
@@ -463,7 +529,7 @@ static size_t transcript_bytes;
 static char reply_text[16384];
 static size_t reply_bytes;
 static int64_t codec[BOARD_CODEC_FRAMES][8];
-static float hidden[2048],embedding[2048],depth_slices[8][1024];
+static float embedding[2048];
 static float audio_features[512][2048];
 static unsigned feature_count,feature_at,synthesized,pcm_sent,pcm_generated;
 static void *synthesis_state;
@@ -496,12 +562,12 @@ static void decode_rows(const float *input,int rows,int head) {
         put_shared(BOARD_LANGUAGE_IO_COS+r*128,rope,128);
         put_shared(BOARD_LANGUAGE_IO_SIN+r*128,rope+32,128);
     }
-    execute_pl(rows==4?prefill_programs[language_position/4]:decoder_programs[language_position]);
+    BoardProgram combined=rows==4?prefill_head_programs[language_position/4]:decoder_head_programs[language_position];
+    execute_pl(head && combined.count?combined:
+        rows==4?prefill_programs[language_position/4]:decoder_programs[language_position]);
     language_position+=rows;
-    Xil_DCacheInvalidateRange(SHARED+BOARD_LANGUAGE_HIDDEN,8192);
-    memcpy(hidden,PTR(void,BOARD_LANGUAGE_HIDDEN),8192);
     if(head) {
-        execute_pl(head_program);
+        if(!combined.count)execute_pl(head_program);
         Xil_DCacheInvalidateRange(SHARED+BOARD_LANGUAGE_LOGITS,65536*4);
     }
     if(phase==2) {
@@ -532,25 +598,10 @@ static unsigned sample_code(const float *logits) {
 }
 
 static int depth_frame(int64_t *codes) {
-    put_shared(BOARD_INPUT,hidden,8192);
     execute_pl(depth_projection);
-    Xil_DCacheInvalidateRange(SHARED+BOARD_OUTPUT,sizeof(depth_slices));
-    const float *bias=PTR(float,BOARD_DEPTH_BIAS),*projected=PTR(float,BOARD_OUTPUT);
-    board_vector(BV_ADD_512_FULL,projected,bias,(float*)depth_slices,16);
     for(unsigned book=0;book<8;++book) {
-        float *x=depth_slices[book];
-        if(book) {
-            const float *table=PTR(float,BOARD_DEPTH_EMBEDDINGS)+((book-1)*2049+codes[book-1])*1024;
-            board_vector(BV_ADD_512_FULL,x,table,x,2);
-        }
-        put_shared(BOARD_DEPTH_BASE+BOARD_DEPTH_IO_X,x,4096);
-        /* Depth positions are only 0..7 and use the same RoPE as language at head width 32. */
-        float cs[16],sn[16];
-        for(int j=0;j<16;++j){double a=book*pow(1e6,-(double)j/16);cs[j]=cos(a);sn[j]=sin(a);}
-        put_shared(BOARD_DEPTH_BASE+BOARD_DEPTH_IO_COS,cs,sizeof(cs));
-        put_shared(BOARD_DEPTH_BASE+BOARD_DEPTH_IO_SIN,sn,sizeof(sn));
-        put_shared(BOARD_DEPTH_BASE+BOARD_DEPTH_IO_GF,PTR(float,BOARD_DEPTH_NORMS)+book*1024,4096);
-        execute_pl(depth_programs[book]);
+        uint32_t offset=book?(uint32_t)codes[book-1]*4096:0;
+        if(pl_begin(depth_programs[book],offset) || pl_wait())return 1;
         Xil_DCacheInvalidateRange(SHARED+BOARD_DEPTH_LOGITS,2049*4);
         codes[book]=sample_code(PTR(float,BOARD_DEPTH_LOGITS));
     }
@@ -788,9 +839,14 @@ int board_audio_command(uint32_t op,uint32_t address,uint32_t bytes,void **respo
     audio_frames=generated=modality=text_done=synthesized=pcm_sent=pcm_generated=stft_rows=current_reply_length=0;
     finish_reason=1;
     reply_bytes=0;reply_text[0]=0;remaining=6;
-    reply_steps=r[4];stream_audio=r[5];random_state=r[6]?r[6]:42;audio_limit=BOARD_CODEC_FRAMES;
+    reply_steps=r[4];stream_audio=r[5]&1U;random_state=r[6]?r[6]:42;audio_limit=BOARD_CODEC_FRAMES;
+    synthesis_batch_frames=(r[5]>>8)&255U;
+    synthesis_first_frames=(r[5]>>16)&255U;
+    if(!synthesis_batch_frames)synthesis_batch_frames=1;
+    if(!synthesis_first_frames)synthesis_first_frames=4;
     host_waveform=(r[7]>>24)&1U;
     device_cycles=device_runs=0;
+    program_loads=program_reuses=program_load_ticks=overlapped_batches=0;
     decode_steps=0;decode_cycles=decode_ticks=0;
     preprocessing_ticks=tokenizer_ticks=encoder_ticks=encoder_cycles=0;
     prefill_ticks=synthesis_ticks=synthesis_cycles=0;
@@ -906,7 +962,7 @@ void board_audio_tick(void) {
             else {
                 for(int b=0;b<8;++b)codec[audio_frames][b]=codes[b]<2048?codes[b]:2047;
                 ++audio_frames;
-                if(stream_audio && audio_frames-synthesized>=8 && audio_frames>=20)synthesize(0);
+                if(stream_audio && audio_frames-synthesized>=synthesis_batch_frames && audio_frames>=synthesis_first_frames)synthesize(0);
                 if(audio_frames==audio_limit){phase=3;finish_reason=2;}
             }
             if(--remaining==0 && !text_done){modality=0;remaining=6;}
@@ -931,6 +987,9 @@ void board_audio_tick(void) {
             "\"audio_capacity_frames\":%u,\"wall_seconds\":%.3f,\"device_cycles\":%llu,\"device_runs\":%llu,"
             "\"execution\":\"FPGA PL and Arm PS\",\"pc_inference\":%s,\"pc_neural_inference\":false,"
             "\"waveform_reconstruction\":\"%s\","
+            "\"scheduling\":{\"program_loads\":%llu,\"program_reuses\":%llu,"
+            "\"program_load_seconds\":%.6f,\"overlapped_matrix_batches\":%llu},"
+            "\"synthesis_schedule\":{\"batch_frames\":%u,\"first_frames\":%u},"
             "\"turn_complete\":%s,\"stop_reason\":\"%s\","
             "\"language_decode\":{\"steps\":%u,\"cycles\":%llu,\"device_tokens_per_second\":%.3f,"
             "\"wall_tokens_per_second\":%.3f},"
@@ -944,6 +1003,9 @@ void board_audio_tick(void) {
             audio_frames,language_position,BOARD_CAPACITY,BOARD_CODEC_FRAMES,
             (double)(now-request_started)/COUNTS_PER_SECOND,(unsigned long long)device_cycles,(unsigned long long)device_runs,
             host_waveform?"true":"false",host_waveform?"PC":"Arm",
+            (unsigned long long)program_loads,(unsigned long long)program_reuses,
+            (double)program_load_ticks/COUNTS_PER_SECOND,(unsigned long long)overlapped_batches,
+            synthesis_batch_frames,synthesis_first_frames,
             finish_reason==0?"true":"false",
             finish_reason==0?"end_of_turn":finish_reason==1?"max_new":finish_reason==2?"audio_capacity":"context_capacity",
             decode_steps,(unsigned long long)decode_cycles,

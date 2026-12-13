@@ -10,7 +10,7 @@ from .jtag import DDR_BASE, JtagBackend
 
 
 class Ethernet:
-    def __init__(self, address='192.168.200.2', port=8020, *, timeout=15, read_retries=2,
+    def __init__(self, address='172.16.142.169', port=8020, *, timeout=15, read_retries=2,
                  read_idle_timeout=1, connect_timeout=10):
         self.address, self.port = address, port
         self.timeout, self.read_retries = timeout, read_retries
